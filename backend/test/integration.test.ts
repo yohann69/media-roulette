@@ -43,19 +43,41 @@ describe("no answer leaks", () => {
   });
 });
 
+/** Host and P2 in a room that is collecting media (both were asked to upload). */
+async function collectingRoom(rounds = 4) {
+  const host = await env.create("Host", { rounds, timer: 3 });
+  const p2 = await env.join(host.pin, "P2");
+  await env.setPool(host, 2, { respondToUploads: false });
+  await env.setPool(p2, 2, { respondToUploads: false });
+  const asked = Promise.all([waitFor(host.socket, "upload-request"), waitFor(p2.socket, "upload-request")]);
+  host.socket.emit("prepare-game", { pin: host.pin });
+  await asked;
+  return { host, p2 };
+}
+
 describe("uploads", () => {
   it("only accepts end-to-end encrypted media, within size limits", async () => {
-    const host = await env.create();
+    const { host } = await collectingRoom();
     expect((await env.upload(null)).status).toBe(401);
     expect((await env.upload(host.uploadToken, Buffer.from("<html><script>alert(1)</script></html>"))).status).toBe(415);
     const plainJpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(256)]);
     expect((await env.upload(host.uploadToken, plainJpeg)).status).toBe(415);
-    expect((await env.upload(host.uploadToken, Buffer.concat([FAKE_ENCRYPTED, Buffer.alloc(21 * 1024 * 1024)]))).status).toBe(413);
+    expect((await env.upload(host.uploadToken, Buffer.concat([FAKE_ENCRYPTED, Buffer.alloc(13 * 1024 * 1024)]))).status).toBe(413);
     expect((await env.upload(host.uploadToken)).status).toBe(200);
   });
 
+  it("refuses uploads outside the collection phase, and beyond what was asked", async () => {
+    const lobbyHost = await env.create("Lobby");
+    expect((await env.upload(lobbyHost.uploadToken)).status).toBe(409);
+
+    const { host } = await collectingRoom(4); // 2 items asked of each player, +2 retries
+    const statuses = [];
+    for (let i = 0; i < 6; i++) statuses.push((await env.upload(host.uploadToken)).status);
+    expect(statuses).toEqual([200, 200, 200, 200, 429, 429]);
+  });
+
   it("only serves media to players of the same room", async () => {
-    const host = await env.create();
+    const { host } = await collectingRoom();
     const other = await env.create("Other");
     const file = (await env.upload(host.uploadToken)).body.filename;
 
@@ -85,8 +107,7 @@ describe("uploads", () => {
   });
 
   it("deletes a player's media when they leave", async () => {
-    const host = await env.create();
-    const p2 = await env.join(host.pin, "P2");
+    const { host, p2 } = await collectingRoom();
     const file = (await env.upload(p2.uploadToken)).body.filename;
     p2.socket.emit("leave-game", { pin: p2.pin });
     await sleep(200);

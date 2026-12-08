@@ -6,6 +6,7 @@ import { Server } from "socket.io";
 import { GameServer, type GameServerOptions } from "./gameServer.js";
 import * as mediaStore from "./mediaStore.js";
 import { KeyedRateLimiter } from "./rateLimit.js";
+import { ABUSE_LIMITS, clientIp, freeDiskBytes } from "./security.js";
 
 export interface AppServer {
   httpServer: http.Server;
@@ -17,8 +18,16 @@ export interface AppServer {
 export function createAppServer(options: GameServerOptions = {}): AppServer {
   const app = express();
   app.disable("x-powered-by");
-  // Behind Railway's proxy: use the client's address for rate limiting.
-  app.set("trust proxy", 1);
+  // Basic hardening for every response (the API never serves pages to embed).
+  app.use((_req, res, next) => {
+    res.set({
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "no-referrer",
+      "Strict-Transport-Security": "max-age=31536000",
+    });
+    next();
+  });
 
   const httpServer = http.createServer(app);
   const io = new Server(httpServer, {
@@ -26,6 +35,10 @@ export function createAppServer(options: GameServerOptions = {}): AppServer {
     // Detect dead connections (phone locked, network lost) within ~15 s instead of ~45 s.
     pingInterval: 10_000,
     pingTimeout: 5_000,
+    // Real messages are a few KB: anything bigger is refused before parsing.
+    maxHttpBufferSize: ABUSE_LIMITS.maxMessageBytes,
+    // A connection that doesn't complete the Socket.IO handshake is dropped.
+    connectTimeout: 10_000,
   });
   const game = new GameServer(io, options);
   const { registry } = game;
@@ -40,7 +53,7 @@ export function createAppServer(options: GameServerOptions = {}): AppServer {
   });
 
   const requireToken: express.RequestHandler = (req, res, next) => {
-    if (!httpLimiter.take(req.ip ?? "unknown")) {
+    if (!httpLimiter.take(clientIp(req.headers, req.socket.remoteAddress))) {
       res.status(429).json({ error: "Too many requests" });
       return;
     }
@@ -77,8 +90,20 @@ export function createAppServer(options: GameServerOptions = {}): AppServer {
   // Media upload: one prepared (compressed, then end-to-end encrypted) photo or video clip per request.
   app.post("/upload", requireToken, (req, res) => {
     const { room, player } = res.locals.ctx as ReturnType<typeof registry.resolveUploadToken> & object;
-    if (player.uploadedFiles.size >= mediaStore.LIMITS.maxFilesPerPlayer) {
+    // Uploads are only accepted while the game collects its media, and only the
+    // items asked of this player (plus a couple of retries).
+    if (room.gameState !== "syncing" || room.syncStage !== "collecting") {
+      res.status(409).json({ error: "Not accepting media right now" });
+      return;
+    }
+    const requested = room.deck.filter((m) => m.ownerId === player.id).length;
+    const allowed = Math.min(mediaStore.LIMITS.maxFilesPerPlayer, requested + ABUSE_LIMITS.uploadRetryMargin);
+    if (requested === 0 || player.uploadedFiles.size >= allowed) {
       res.status(429).json({ error: "Too many files" });
+      return;
+    }
+    if (freeDiskBytes(mediaStore.UPLOADS_DIR) < ABUSE_LIMITS.minFreeDiskBytes) {
+      res.status(503).json({ error: "The server is busy, try again in a few minutes" });
       return;
     }
 

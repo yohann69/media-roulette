@@ -16,8 +16,8 @@ export const UPLOADS_DIR = process.env.UPLOADS_DIR || path.resolve(import.meta.d
 export const TMP_DIR = path.join(UPLOADS_DIR, "_tmp");
 
 export const LIMITS = {
-  /** Encrypted photos are ~0.2–0.7 MB and video clips ~1.5–3 MB. */
-  maxFileBytes: 20 * 1024 * 1024,
+  /** Encrypted photos are ~0.2–0.7 MB and video clips ~1.5–3 MB: 12 MB leaves a wide margin. */
+  maxFileBytes: 12 * 1024 * 1024,
   maxFilesPerPlayer: 60,
 };
 

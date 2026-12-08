@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cleanText } from "./security.js";
 
 /**
  * Schemas for every event a client may send. Payloads that don't match are
@@ -13,7 +14,7 @@ const pin = z.string().regex(/^\d{6}$/);
 const publicKey = z.string().regex(/^[A-Za-z0-9+/]{43}=$/);
 const playerName = z
   .string()
-  .transform((s) => s.trim().slice(0, MAX_NAME_LENGTH))
+  .transform((s) => cleanText(s).slice(0, MAX_NAME_LENGTH))
   .pipe(z.string().min(1))
   .catch("Player");
 
@@ -83,7 +84,7 @@ export const schemas = {
     pin,
     text: z
       .string()
-      .transform((s) => s.replace(/\s+/g, " ").trim().slice(0, MAX_CAPTION_LENGTH))
+      .transform((s) => cleanText(s).slice(0, MAX_CAPTION_LENGTH))
       .pipe(z.string().min(1)),
   }),
   "vote-caption": z.object({ pin, captionId: z.string().min(1).max(16) }),

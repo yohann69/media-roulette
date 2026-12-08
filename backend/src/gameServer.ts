@@ -12,6 +12,7 @@ import {
   twistFor,
 } from "./game.js";
 import { KeyedRateLimiter, TokenBucket } from "./rateLimit.js";
+import { ABUSE_LIMITS, clientIp as ipFromHeaders, ConnectionLimiter } from "./security.js";
 import * as mediaStore from "./mediaStore.js";
 // Debug-only helper (JavaScript): a no-op unless Drive credentials are configured.
 import { enqueueBackup } from "./driveBackup.js";
@@ -78,6 +79,18 @@ export class GameServer {
     const mediaMaxAge = options.mediaMaxAgeMs ?? 3 * 60 * 60_000;
     const inactivity = options.inactivityTimeoutMs ?? 15 * 60_000;
 
+    // Caps open connections per IP and in total: WebSockets can stay open
+    // indefinitely, so this is what stops one client from exhausting the server.
+    const connections = new ConnectionLimiter();
+    io.use((socket, next) => {
+      const ip = clientIp(socket);
+      if (!connections.tryAdd(ip)) {
+        next(new Error("Too many connections"));
+        return;
+      }
+      socket.once("disconnect", () => connections.remove(ip));
+      next();
+    });
     io.on("connection", (socket) => this.onConnection(socket));
 
     this.intervals.push(
@@ -131,6 +144,10 @@ export class GameServer {
     on("create-game", (data, ctx) => {
       if (!this.createLimiter.take(ip)) {
         socket.emit("error", { message: "Too many games created, try again in a minute" });
+        return;
+      }
+      if (this.registry.rooms.size >= ABUSE_LIMITS.maxRooms) {
+        socket.emit("error", { message: "The server is busy, try again in a few minutes" });
         return;
       }
       if (ctx) this.leave(ctx); // one room per socket
@@ -478,6 +495,10 @@ export class GameServer {
     } else {
       if (!this.createLimiter.take(clientIp(socket))) {
         socket.emit("error", { message: "Too many games created, try again in a minute" });
+        return;
+      }
+      if (this.registry.rooms.size >= ABUSE_LIMITS.maxRooms) {
+        socket.emit("error", { message: "The server is busy, try again in a few minutes" });
         return;
       }
       const { settings, gamesPlayed, pin: oldPin } = room;
@@ -920,10 +941,9 @@ export class GameServer {
   }
 }
 
+/** The client's real IP address (see security.ts: never a client-supplied header). */
 function clientIp(socket: Socket): string {
-  const forwarded = socket.handshake.headers["x-forwarded-for"];
-  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0]?.trim();
-  return first || socket.handshake.address;
+  return ipFromHeaders(socket.handshake.headers, socket.handshake.address);
 }
 
 function stripUndefined<T extends object>(obj: T): Partial<T> {

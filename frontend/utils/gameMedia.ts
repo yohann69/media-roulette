@@ -72,6 +72,16 @@ export async function encryptForUpload(uri: string, roomKey: Uint8Array, name: s
 }
 
 /** Downloads an encrypted game file and writes its decrypted content. Returns the playable URI. */
+/** Largest decrypted media accepted (the app's own files are a few MB at most). */
+const MAX_MEDIA_BYTES = 12 * 1024 * 1024;
+
+/** JPEG for photos, MP4/MOV ("ftyp" box) for videos: what the app's compression produces. */
+export function looksLikeGameMedia(bytes: Uint8Array, mediaType: "photo" | "video"): boolean {
+  if (bytes.length < 12 || bytes.length > MAX_MEDIA_BYTES) return false;
+  if (mediaType === "photo") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  return bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70; // "ftyp"
+}
+
 export async function downloadAndDecrypt(options: {
   url: string;
   token: string;
@@ -87,6 +97,9 @@ export async function downloadAndDecrypt(options: {
   });
   try {
     const plain = decryptMedia(await encrypted.bytes(), options.roomKey);
+    // Another player's phone produced this file: only pass on the formats the app
+    // itself creates (JPEG photos, MP4 clips) to the image and video decoders.
+    if (!looksLikeGameMedia(plain, options.mediaType)) throw new Error("Unexpected media format");
     const output = new File(dir, `${options.index}.${extensionFor(options.mediaType)}`);
     if (output.exists) output.delete();
     output.create();

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import * as mediaStore from "./mediaStore.js";
 import type { GameSettings, Player, PublicRoom, Room } from "./types.js";
+import { ABUSE_LIMITS } from "./security.js";
 
 const randomToken = (bytes = 24) => crypto.randomBytes(bytes).toString("base64url");
 
@@ -119,6 +120,7 @@ export class RoomRegistry {
 
     const existing = this.getContext(socketId);
     if (existing && existing.room.pin === pin) return existing;
+    if (room.players.length >= ABUSE_LIMITS.maxPlayersPerRoom) return { error: "Room is full" };
 
     const player = this.newPlayer(this.uniqueName(room, name), socketId, false, publicKey);
     room.players.push(player);
