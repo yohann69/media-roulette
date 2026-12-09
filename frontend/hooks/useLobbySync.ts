@@ -2,10 +2,47 @@ import { useState, useRef } from "react";
 import { useRouter } from "expo-router";
 import { File, UploadType } from "expo-file-system";
 import { processInBatches } from "../utils/parallelProcessing";
-import { downloadAndDecrypt, encryptForUpload } from "../utils/gameMedia";
+import { encryptForUpload } from "../utils/gameMedia";
+import { MEDIA_NEEDED_TO_START, type SyncItem } from "../utils/mediaSync";
 import { useSocket, SOCKET_URL } from "../stores/useSocket";
 import { useSocketEvent } from "./useSocketEvent";
 import { useTranslation } from "./useTranslation";
+
+/** An upload that hangs must not hold the whole game back. */
+const UPLOAD_TIMEOUT_MS = 20_000;
+
+async function uploadOnce(file: File, uploadToken: string): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS);
+  try {
+    const result = await file.upload(`${SOCKET_URL}/upload`, {
+      httpMethod: "POST",
+      uploadType: UploadType.MULTIPART,
+      fieldName: "media",
+      mimeType: "application/octet-stream",
+      headers: { "x-upload-token": uploadToken },
+      // iOS defaults to a background session, which the system schedules when it
+      // likes (often tens of seconds later) and which can fail outright. The game
+      // is waiting on this upload right now, so send it straight away.
+      sessionType: "foreground",
+      signal: controller.signal,
+    });
+    if (result.status !== 200) throw new Error(`HTTP ${result.status}`);
+    return (JSON.parse(result.body) as { filename: string }).filename;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** One retry: the server accepts a couple of extra uploads per player for this. */
+async function uploadWithRetry(file: File, uploadToken: string): Promise<string> {
+  try {
+    return await uploadOnce(file, uploadToken);
+  } catch (error) {
+    console.warn("Upload failed, retrying", error);
+    return uploadOnce(file, uploadToken);
+  }
+}
 
 interface UseLobbySyncParams {
   pin: string;
@@ -20,7 +57,6 @@ export function useLobbySync({ pin, isHost }: UseLobbySyncParams) {
   const router = useRouter();
   const { t } = useTranslation();
   const notifySyncComplete = useSocket((s) => s.notifySyncComplete);
-  const setLocalMediaMap = useSocket((s) => s.setLocalMediaMap);
 
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncProgress, setSyncProgress] = useState(0);
@@ -57,15 +93,7 @@ export function useLobbySync({ pin, isHost }: UseLobbySyncParams) {
         let encrypted: File | null = null;
         try {
           encrypted = await encryptForUpload(prepared.uri, roomKey, id);
-          const result = await encrypted.upload(`${SOCKET_URL}/upload`, {
-            httpMethod: "POST",
-            uploadType: UploadType.MULTIPART,
-            fieldName: "media",
-            mimeType: "application/octet-stream",
-            headers: { "x-upload-token": uploadToken },
-          });
-          if (result.status !== 200) throw new Error(`HTTP ${result.status}`);
-          const { filename } = JSON.parse(result.body) as { filename: string };
+          const filename = await uploadWithRetry(encrypted, uploadToken);
           myUploads.set(filename, id);
           done.push({ id, filename });
         } catch (error) {
@@ -76,69 +104,39 @@ export function useLobbySync({ pin, isHost }: UseLobbySyncParams) {
           setSyncProgress(completed / items.length);
         }
       },
-      3
+      4
     );
     useSocket.getState().socket?.emit("uploads-complete", { pin, items: done });
   });
 
-  useSocketEvent<{ media: Array<{ index: number; filename: string; mediaType: "photo" | "video" }> }>(
-    "sync-media",
-    async ({ media }) => {
-      if (syncInProgress.current) return;
-      syncInProgress.current = true;
-      setIsSyncing(true);
-      setSyncProgress(0);
-      setSyncStatus(t("lobby.syncingMedia"));
+  // The game's media is ready on the server: download it in round order. We're
+  // ready to play once the first rounds are on the phone; the rest keeps
+  // downloading during the game.
+  useSocketEvent<{ media: SyncItem[] }>("sync-media", async ({ media }) => {
+    if (syncInProgress.current) return;
+    syncInProgress.current = true;
+    setIsSyncing(true);
+    setSyncProgress(0);
+    setSyncStatus(t("lobby.syncingMedia"));
 
-      try {
-        const { uploadToken, roomKey, preparedMedia, myUploads } = useSocket.getState();
-        const localMap = new Map(useSocket.getState().localMediaMap);
-        let completed = 0;
-
-        await processInBatches(
-          media,
-          async (item) => {
-            if (!localMap.has(item.index)) {
-              // Our own media: show the local copy, no download needed.
-              const ownId = myUploads.get(item.filename);
-              const own = ownId ? preparedMedia.get(ownId) : undefined;
-              if (own) {
-                localMap.set(item.index, own.uri);
-              } else if (roomKey && uploadToken) {
-                try {
-                  localMap.set(
-                    item.index,
-                    await downloadAndDecrypt({
-                      url: `${SOCKET_URL}/media/${pin}/${item.filename}`,
-                      token: uploadToken,
-                      roomKey,
-                      pin,
-                      index: item.index,
-                      mediaType: item.mediaType,
-                    })
-                  );
-                } catch (error) {
-                  console.error("Failed to get media", item.filename, error);
-                }
-              }
-            }
-            completed++;
-            setSyncProgress(completed / media.length);
-          },
-          3
-        );
-
-        setLocalMediaMap(localMap);
-        setSyncStatus(t("lobby.waitingForOthers"));
-        await notifySyncComplete(pin);
-      } catch (error) {
-        console.error("Sync error:", error);
-        setSyncStatus(t("common.error"));
-      } finally {
-        syncInProgress.current = false;
-      }
+    const needed = Math.min(MEDIA_NEEDED_TO_START, media.length);
+    const unsubscribe = useSocket.subscribe((s) => {
+      const ready = media.filter((m) => m.index < needed && s.localMediaMap.has(m.index)).length;
+      setSyncProgress(needed ? ready / needed : 1);
+    });
+    try {
+      await useSocket.getState().syncGameMedia(pin, media);
+      setSyncProgress(1);
+      setSyncStatus(t("lobby.waitingForOthers"));
+      await notifySyncComplete(pin);
+    } catch (error) {
+      console.error("Sync error:", error);
+      setSyncStatus(t("common.error"));
+    } finally {
+      unsubscribe();
+      syncInProgress.current = false;
     }
-  );
+  });
 
   useSocketEvent("all-players-ready", () => {
     setAllReady(true);

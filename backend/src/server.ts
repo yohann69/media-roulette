@@ -42,7 +42,16 @@ export function createAppServer(options: GameServerOptions = {}): AppServer {
   });
   const game = new GameServer(io, options);
   const { registry } = game;
-  const httpLimiter = new KeyedRateLimiter(120, 4); // per IP
+  // Requests without a valid token are limited per IP address (guessing tokens).
+  // A player's own requests are limited per player instead: phones at a party
+  // share one public IP (same Wi-Fi), and each downloads every game media.
+  const anonymousLimiter = new KeyedRateLimiter(60, 2);
+  const playerLimiter = new KeyedRateLimiter(250, 10);
+  const pruneLimiters = setInterval(() => {
+    anonymousLimiter.prune(10 * 60_000);
+    playerLimiter.prune(10 * 60_000);
+  }, 60_000);
+  pruneLimiters.unref();
 
   // Rooms only live in memory, so files from a previous run can never be played again.
   mediaStore.clearAll();
@@ -53,13 +62,14 @@ export function createAppServer(options: GameServerOptions = {}): AppServer {
   });
 
   const requireToken: express.RequestHandler = (req, res, next) => {
-    if (!httpLimiter.take(clientIp(req.headers, req.socket.remoteAddress))) {
-      res.status(429).json({ error: "Too many requests" });
-      return;
-    }
     const ctx = registry.resolveUploadToken(req.get("x-upload-token"));
     if (!ctx) {
-      res.status(401).json({ error: "Invalid or expired upload token" });
+      const limited = !anonymousLimiter.take(clientIp(req.headers, req.socket.remoteAddress));
+      res.status(limited ? 429 : 401).json({ error: limited ? "Too many requests" : "Invalid or expired upload token" });
+      return;
+    }
+    if (!playerLimiter.take(ctx.player.id)) {
+      res.status(429).json({ error: "Too many requests" });
       return;
     }
     res.locals.ctx = ctx;
@@ -157,6 +167,7 @@ export function createAppServer(options: GameServerOptions = {}): AppServer {
     io,
     game,
     close: async () => {
+      clearInterval(pruneLimiters);
       game.close();
       await io.close();
     },

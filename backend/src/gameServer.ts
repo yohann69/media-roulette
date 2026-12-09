@@ -57,7 +57,8 @@ export class GameServer {
   private disconnectTimers = new Map<string, NodeJS.Timeout>();
   private showAgainTimers = new Map<string, NodeJS.Timeout>();
   private intervals: NodeJS.Timeout[] = [];
-  private joinLimiter = new KeyedRateLimiter(10, 10 / 60); // 10 join attempts per minute per IP
+  // Phones at a party share one IP (same Wi-Fi): room for a full room joining at once.
+  private joinLimiter = new KeyedRateLimiter(30, 20 / 60); // 30 at once, then 20 join attempts per minute per IP
   private createLimiter = new KeyedRateLimiter(5, 5 / 60); // 5 games per minute per IP
   private readonly graceMs: number;
   private readonly firstRoundDelayMs: number;
@@ -72,7 +73,7 @@ export class GameServer {
   ) {
     this.graceMs = options.reconnectGraceMs ?? 60_000;
     this.firstRoundDelayMs = options.firstRoundDelayMs ?? 2000;
-    this.collectTimeoutMs = options.collectTimeoutMs ?? 60_000;
+    this.collectTimeoutMs = options.collectTimeoutMs ?? 30_000;
     this.skipPauseMs = options.skipPauseMs ?? 1500;
     this.captionWriteMs = options.captionWriteMs ?? 40_000;
     this.captionVoteMs = options.captionVoteMs ?? 20_000;
@@ -873,6 +874,8 @@ export class GameServer {
     } else if (room.gameState === "syncing" && !room.readyPlayers.has(player.id)) {
       socket.emit("sync-media", { media: this.publicDeck(room), count: room.deck.length });
     } else if (room.gameState === "playing" && room.currentMedia) {
+      // The phone may have lost media it hadn't downloaded yet (e.g. the app restarted).
+      socket.emit("sync-media", { media: this.publicDeck(room), count: room.deck.length });
       socket.emit("new-round", this.roundPayload(room));
       const afterRound = room.phase !== null && room.phase !== "round";
       if (afterRound && room.lastRoundResult) socket.emit("round-result", room.lastRoundResult);

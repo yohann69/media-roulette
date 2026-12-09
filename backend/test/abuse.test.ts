@@ -61,7 +61,7 @@ describe("abuse limits", () => {
   it("ignores a forged X-Forwarded-For when limiting by IP", async () => {
     // Each attempt claims a different address; they all still count for one IP.
     let refused = 0;
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 35; i++) {
       const socket = ioClient(env.url, {
         transports: ["websocket"],
         forceNew: true,

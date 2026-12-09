@@ -3,6 +3,7 @@ import { AppState } from "react-native";
 import { io, Socket } from "socket.io-client";
 import { fromBase64, generateKeyPair, generateRoomKey, openRoomKey, sealRoomKey, toBase64, type KeyPair } from "../utils/e2e";
 import { clearGameMedia, clearPrepared } from "../utils/gameMedia";
+import { startMediaSync, stopMediaSync, type SyncItem } from "../utils/mediaSync";
 
 export type PlayerState = "selecting" | "compressing" | "uploading" | "ready";
 
@@ -96,6 +97,8 @@ interface SocketState {
   subscribe: (event: string, handler: (...args: any[]) => void) => () => void;
   setUploadStatus: (stage: UploadStage, progress: number) => void;
   setLocalMediaMap: (map: Map<number, string>) => void;
+  /** Starts (or keeps) downloading the game's media; resolves once the first rounds are ready. */
+  syncGameMedia: (pin: string, media: SyncItem[]) => Promise<void>;
   setPreparedMedia: (media: Map<string, { uri: string; mediaType: "photo" | "video" }>) => void;
   clearKicked: () => void;
 
@@ -196,6 +199,7 @@ export const useSocket = create<SocketState>((set, get) => {
 
   /** Leaves the game's state behind, deleting media files left on the phone. */
   const resetGame = (extra: Partial<SocketState> = {}) => {
+    stopMediaSync();
     const pin = get().room?.pin;
     if (pin) clearGameMedia(pin);
     clearPrepared();
@@ -260,7 +264,13 @@ export const useSocket = create<SocketState>((set, get) => {
       // Remember when the round arrived: time spent before it's on screen (e.g. while
       // switching to the game screen) is reported to the server.
       socket.on("new-round", (data: any) => set({ lastNewRound: { ...data, receivedAt: Date.now() } }));
+      // Also sent when we come back during a game: media still missing is fetched again.
+      socket.on("sync-media", ({ media }: { media: SyncItem[] }) => {
+        const pin = get().session?.pin;
+        if (pin) get().syncGameMedia(pin, media);
+      });
       socket.on("game-finished", () => {
+        stopMediaSync();
         // Our own prepared copies aren't needed any more either.
         clearPrepared();
         set({ lastNewRound: null, preparedMedia: new Map(), myUploads: new Map() });
@@ -324,6 +334,29 @@ export const useSocket = create<SocketState>((set, get) => {
     },
 
     setLocalMediaMap: (map) => set({ localMediaMap: map }),
+
+    syncGameMedia: (pin, media) => {
+      const { uploadToken, roomKey } = get();
+      if (!uploadToken || !roomKey) {
+        console.warn("Can't get the game's media: missing room key");
+        return Promise.resolve();
+      }
+      return startMediaSync(
+        {
+          serverUrl: SOCKET_URL,
+          pin,
+          token: uploadToken,
+          roomKey,
+          ownUri: (filename) => {
+            const { myUploads, preparedMedia } = get();
+            const id = myUploads.get(filename);
+            return id ? preparedMedia.get(id)?.uri : undefined;
+          },
+          onMedia: (index, uri) => set((s) => ({ localMediaMap: new Map(s.localMediaMap).set(index, uri) })),
+        },
+        media
+      );
+    },
 
     setPreparedMedia: (media) => set({ preparedMedia: media, myUploads: new Map() }),
 

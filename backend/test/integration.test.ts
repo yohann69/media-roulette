@@ -91,6 +91,26 @@ describe("uploads", () => {
     expect(ok.headers.get("content-type")).toContain("application/octet-stream");
   });
 
+  it("lets phones sharing one IP (same Wi-Fi) download every media", async () => {
+    const { host, p2 } = await collectingRoom();
+    const file = (await env.upload(host.uploadToken)).body.filename;
+    const get = (token: string) =>
+      fetch(`${env.url}/media/${host.pin}/${file}`, { headers: { "x-upload-token": token } }).then((r) => r.status);
+    // 200 downloads from the same address: more than the per-IP limit for unknown clients.
+    const statuses: number[] = [];
+    for (let batch = 0; batch < 10; batch++) {
+      statuses.push(...(await Promise.all(Array.from({ length: 20 }, (_, i) => get(i % 2 ? host.uploadToken : p2.uploadToken)))));
+    }
+    expect(statuses.every((s) => s === 200)).toBe(true);
+  }, 15_000);
+
+  it("still limits requests with an invalid token per IP", async () => {
+    const statuses = [];
+    for (let i = 0; i < 70; i++) statuses.push((await env.upload("not-a-token")).status);
+    expect(statuses.slice(0, 60).every((s) => s === 401)).toBe(true);
+    expect(statuses.slice(60).every((s) => s === 429)).toBe(true);
+  });
+
   it("ignores files a player didn't upload themselves", async () => {
     const host = await env.create("Host", { rounds: 10, timer: 3 });
     const p2 = await env.join(host.pin, "P2");
@@ -205,17 +225,21 @@ describe("authorization and abuse", () => {
   });
 
   it("rate-limits join attempts per address", async () => {
-    const socket = await env.connect();
+    // Several phones (one socket each) behind the same address.
     const messages: string[] = [];
-    const allAnswered = new Promise<void>((resolve) => {
-      socket.on("join-error", (e: { message: string }) => {
-        messages.push(e.message);
-        if (messages.length === 15) resolve();
+    for (let s = 0; s < 4; s++) {
+      const socket = await env.connect();
+      const answered = new Promise<void>((resolve) => {
+        let count = 0;
+        socket.on("join-error", (e: { message: string }) => {
+          messages.push(e.message);
+          if (++count === 10) resolve();
+        });
       });
-    });
-    for (let i = 0; i < 15; i++) socket.emit("join-game", { pin: String(100000 + i), playerName: "x" });
-    await allAnswered;
-    expect(messages.filter((m) => m.includes("Too many")).length).toBeGreaterThanOrEqual(5);
+      for (let i = 0; i < 10; i++) socket.emit("join-game", { pin: String(100000 + s * 10 + i), playerName: "x" });
+      await answered;
+    }
+    expect(messages.filter((m) => m.includes("Too many")).length).toBeGreaterThanOrEqual(10);
   });
 
   it("makes duplicate names unique and trims long ones", async () => {

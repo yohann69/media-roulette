@@ -3,6 +3,7 @@ import { AppState } from "react-native";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { clearGameMedia, isPreparedUri } from "../../utils/gameMedia";
+import { ensureMedia } from "../../utils/mediaSync";
 import { useSocket } from "../../stores/useSocket";
 import { useSocketEvent } from "../../hooks/useSocketEvent";
 
@@ -116,6 +117,13 @@ export function useGameScreenLogic(pin: string, _isHost: boolean) {
     setCurrentRound(data.round);
     setTotalRounds(data.totalRounds);
     setCurrentMedia({ ...data.mediaData, uri });
+    // Not on the phone yet (still downloading, or a download failed): get it now.
+    if (!uri && data.mediaData.index !== undefined) {
+      const { id, index } = data.mediaData;
+      ensureMedia(index).then((found) => {
+        if (found) setCurrentMedia((media) => (media && media.id === id ? { ...media, uri: found } : media));
+      });
+    }
     setTimerDuration(Math.max(0, data.duration));
     setPlayers(data.options);
     setSelectedPlayer(null);

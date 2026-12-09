@@ -1,4 +1,4 @@
-import { View, useWindowDimensions, Animated, StyleSheet } from "react-native";
+import { ActivityIndicator, View, useWindowDimensions, Animated, StyleSheet } from "react-native";
 import { useEffect, useRef, useState } from "react";
 import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -115,6 +115,11 @@ export function MediaDisplay({
         className="rounded-2xl overflow-hidden bg-gray-900"
         style={{ width: displayWidth, height: displayHeight }}
       >
+        {!uri && (
+          <View style={StyleSheet.absoluteFill} className="items-center justify-center">
+            <ActivityIndicator color="#9ca3af" />
+          </View>
+        )}
         {uri && media.mediaType === "photo" && pixelSize !== undefined && (
           <PixelatedImage
             uri={uri}
@@ -130,6 +135,8 @@ export function MediaDisplay({
         {uri && media.mediaType === "photo" && pixelSize === undefined && (
           <Image
             source={{ uri }}
+            // A new round never shows the previous round's photo while loading.
+            recyclingKey={media.id}
             style={{ width: displayWidth, height: displayHeight }}
             contentFit="cover"
             transition={0}
