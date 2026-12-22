@@ -62,6 +62,8 @@ export const schemas = {
   "share-room-key": z.object({ pin, to: z.string().min(1).max(64), sealed: z.string().min(16).max(200) }),
   "prepare-game": z.object({ pin, updatedSettings: settingsSchema.optional() }),
   "sync-complete": z.object({ pin }),
+  /** This phone can show these media of the deck (downloaded and decrypted). */
+  "media-ready": z.object({ pin, indexes: z.array(z.number().int().min(0).max(99)).max(100) }),
   "start-game": z.object({ pin }),
   "submit-guess": z.object({
     pin,

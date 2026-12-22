@@ -117,6 +117,10 @@ export function createAppServer(options: GameServerOptions = {}): AppServer {
       return;
     }
 
+    // Receiving a file counts as progress: a slow phone isn't mistaken for a stuck one.
+    game.uploadStarted(player);
+    res.once("close", () => game.uploadEnded(player));
+
     upload.single("media")(req, res, (err: unknown) => {
       if (err) {
         const status = (err as { code?: string }).code === "LIMIT_FILE_SIZE" ? 413 : 400;
@@ -132,6 +136,9 @@ export function createAppServer(options: GameServerOptions = {}): AppServer {
         player.uploadedFiles.add(filename);
         room.lastActivityTime = Date.now();
         res.json({ filename });
+        // Newer apps say which item this is, so it counts even if "uploads-complete" gets lost.
+        const mediaId = req.get("x-media-id");
+        if (mediaId) game.mediaUploaded(room, player, mediaId, filename);
       } catch (error) {
         const status = error instanceof mediaStore.HttpError ? error.status : 500;
         res.status(status).json({ error: (error as Error).message });

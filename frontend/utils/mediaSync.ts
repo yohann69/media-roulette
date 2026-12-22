@@ -24,8 +24,12 @@ export interface SyncContext {
   onMedia: (index: number, uri: string) => void;
 }
 
-/** Rounds that must be on the phone before the game may start. */
-export const MEDIA_NEEDED_TO_START = 2;
+/**
+ * Rounds that must be on the phone before the game may start. One is enough: the
+ * next ones download during the round, and the server holds a round until every
+ * phone has its media.
+ */
+export const MEDIA_NEEDED_TO_START = 1;
 const CONCURRENCY = 4;
 const RETRY_DELAYS_MS = [400, 1500, 4000];
 
@@ -101,10 +105,19 @@ export function startMediaSync(ctx: SyncContext, media: SyncItem[]): Promise<voi
       await fetchItem(sync, items[sync.next++]);
     }
   };
-  for (let i = 0; i < Math.min(CONCURRENCY, items.length); i++) worker();
-
+  // The first rounds download on their own, so on a slow connection they get all
+  // the bandwidth and the game starts sooner; the other downloads join after.
+  for (let i = 0; i < Math.min(MEDIA_NEEDED_TO_START, items.length); i++) worker();
   sync.ready = Promise.all(items.slice(0, MEDIA_NEEDED_TO_START).map((item) => fetchItem(sync, item))).then(() => {});
+  sync.ready.then(() => {
+    for (let i = MEDIA_NEEDED_TO_START; i < CONCURRENCY; i++) worker();
+  });
   return sync.ready;
+}
+
+/** Indexes of the media this phone can show, for the game being downloaded. */
+export function readyMedia(): number[] {
+  return current && !current.stopped ? [...current.uris.keys()] : [];
 }
 
 /** The media of a round: right away if it's on the phone, otherwise downloaded first. */

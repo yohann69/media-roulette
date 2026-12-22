@@ -11,7 +11,7 @@ import { useTranslation } from "./useTranslation";
 /** An upload that hangs must not hold the whole game back. */
 const UPLOAD_TIMEOUT_MS = 20_000;
 
-async function uploadOnce(file: File, uploadToken: string): Promise<string> {
+async function uploadOnce(file: File, uploadToken: string, mediaId: string): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS);
   try {
@@ -20,7 +20,8 @@ async function uploadOnce(file: File, uploadToken: string): Promise<string> {
       uploadType: UploadType.MULTIPART,
       fieldName: "media",
       mimeType: "application/octet-stream",
-      headers: { "x-upload-token": uploadToken },
+      // The id lets the server count this item as soon as it arrives.
+      headers: { "x-upload-token": uploadToken, "x-media-id": mediaId },
       // iOS defaults to a background session, which the system schedules when it
       // likes (often tens of seconds later) and which can fail outright. The game
       // is waiting on this upload right now, so send it straight away.
@@ -35,12 +36,12 @@ async function uploadOnce(file: File, uploadToken: string): Promise<string> {
 }
 
 /** One retry: the server accepts a couple of extra uploads per player for this. */
-async function uploadWithRetry(file: File, uploadToken: string): Promise<string> {
+async function uploadWithRetry(file: File, uploadToken: string, mediaId: string): Promise<string> {
   try {
-    return await uploadOnce(file, uploadToken);
+    return await uploadOnce(file, uploadToken, mediaId);
   } catch (error) {
     console.warn("Upload failed, retrying", error);
-    return uploadOnce(file, uploadToken);
+    return uploadOnce(file, uploadToken, mediaId);
   }
 }
 
@@ -84,16 +85,24 @@ export function useLobbySync({ pin, isHost }: UseLobbySyncParams) {
       return;
     }
 
+    // Asked again after a reconnect: don't send twice what already arrived.
+    const alreadySent = new Map([...myUploads].map(([filename, id]) => [id, filename]));
+
     let completed = 0;
     await processInBatches(
       items,
       async (id) => {
         const prepared = preparedMedia.get(id);
         if (!prepared) return;
+        const sent = alreadySent.get(id);
+        if (sent) {
+          done.push({ id, filename: sent });
+          return;
+        }
         let encrypted: File | null = null;
         try {
           encrypted = await encryptForUpload(prepared.uri, roomKey, id);
-          const filename = await uploadWithRetry(encrypted, uploadToken);
+          const filename = await uploadWithRetry(encrypted, uploadToken, id);
           myUploads.set(filename, id);
           done.push({ id, filename });
         } catch (error) {

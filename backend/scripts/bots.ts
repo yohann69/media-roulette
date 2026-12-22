@@ -2,7 +2,10 @@
  * Bot players that join an existing game (e.g. one created on a simulator),
  * share real JPEG photos and play: they guess at random each round.
  *
- *   npx tsx scripts/bots.ts <serverUrl> <pin> <count> <photoDir>
+ *   npx tsx scripts/bots.ts <serverUrl> <pin> <count> <photoDir> [trouble]
+ *
+ * [trouble] makes the last bot misbehave, to check the others aren't held up:
+ *   "frozen" never uploads nor finishes downloading; "slow" takes 3 s per download.
  */
 import { io, type Socket } from "socket.io-client";
 import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
@@ -13,7 +16,7 @@ import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-const [url, pin, countArg, photoDir] = process.argv.slice(2);
+const [url, pin, countArg, photoDir, trouble] = process.argv.slice(2);
 const count = Number(countArg ?? 4);
 const photos = fs.readdirSync(photoDir).filter((f) => f.endsWith(".jpg")).map((f) => path.join(photoDir, f));
 
@@ -25,6 +28,8 @@ const log = (...a: unknown[]) => console.log(new Date().toISOString().slice(11, 
 
 async function bot(n: number) {
   const name = `Bot${n}`;
+  const frozen = trouble === "frozen" && n === count;
+  const slow = trouble === "slow" && n === count;
   const sk = randomBytes(32);
   const pk = x25519.getPublicKey(sk);
   const s: Socket = io(url, { transports: ["websocket"], forceNew: true });
@@ -52,6 +57,7 @@ async function bot(n: number) {
     s.emit("set-media-pool", { pin, mediaPool: mine.map((_, i) => ({ id: `${name}-${i}`, mediaType: "photo" })) });
   });
   s.on("upload-request", async ({ items }: { items: string[] }) => {
+    if (frozen) return log(name, "frozen: not uploading");
     const done: any[] = [];
     for (const id of items) {
       const file = fs.readFileSync(mine[Number(id.split("-")[1])]);
@@ -59,7 +65,7 @@ async function bot(n: number) {
       const cipher = xchacha20poly1305(roomKey!, nonce, FILE_AAD).encrypt(file);
       const form = new FormData();
       form.append("media", new Blob([Buffer.from("MRE1"), nonce, cipher]), "file");
-      const res = await fetch(`${url}/upload`, { method: "POST", body: form, headers: { "x-upload-token": uploadToken } });
+      const res = await fetch(`${url}/upload`, { method: "POST", body: form, headers: { "x-upload-token": uploadToken, "x-media-id": id } });
       if (res.status === 200) done.push({ id, filename: ((await res.json()) as any).filename });
       else log(name, "upload HTTP", res.status);
     }
@@ -67,13 +73,19 @@ async function bot(n: number) {
     log(name, `uploaded ${done.length}/${items.length}`);
   });
   s.on("sync-media", async ({ media }: any) => {
+    if (frozen) return;
     syncStart = Date.now();
+    s.emit("media-ready", { pin, indexes: [] });
     let ok = 0;
     for (const m of [...media].sort((a: any, b: any) => a.index - b.index)) {
+      if (slow) await new Promise((r) => setTimeout(r, 3000));
       const res = await fetch(`${url}/media/${pin}/${m.filename}`, { headers: { "x-upload-token": uploadToken } });
-      if (res.status === 200) ok++;
+      if (res.status === 200) {
+        ok++;
+        s.emit("media-ready", { pin, indexes: [m.index] });
+      }
       else log(name, "download HTTP", res.status);
-      if (ok === Math.min(2, media.length)) s.emit("sync-complete", { pin });
+      if (ok === 1) s.emit("sync-complete", { pin });
     }
     log(name, `downloaded ${ok}/${media.length} in ${Date.now() - syncStart} ms`);
   });

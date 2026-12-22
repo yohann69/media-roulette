@@ -69,6 +69,14 @@ export interface Player {
   roomKeyShare: { from: string; sealed: string } | null;
   /** True once the player has uploaded the media the server asked them for. */
   uploadsDone: boolean;
+  /** Last sign of progress while the server collects this player's media. */
+  uploadActivityAt: number;
+  /** Uploads being received right now. */
+  uploadsInFlight: number;
+  /** Whether this phone's app reports what it can show ("media-ready"): older versions don't. */
+  reportsMedia: boolean;
+  /** Deck indexes this phone can show. */
+  mediaReady: Set<number>;
   /** Games won and points scored across rematches in this room. */
   seriesWins: number;
   seriesScore: number;
@@ -148,6 +156,8 @@ export interface Room {
   deck: DeckItem[];
   /** Position in `deck` of the media currently shown. */
   deckPosition: number;
+  /** The next round is held until every phone has its media. */
+  waitingForMedia: boolean;
   /** 1-based number of the current round. */
   currentRound: number;
   /** Rounds that will actually be played (≤ settings.rounds, ≤ deck size). */

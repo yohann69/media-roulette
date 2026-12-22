@@ -3,7 +3,7 @@ import { AppState } from "react-native";
 import { io, Socket } from "socket.io-client";
 import { fromBase64, generateKeyPair, generateRoomKey, openRoomKey, sealRoomKey, toBase64, type KeyPair } from "../utils/e2e";
 import { clearGameMedia, clearPrepared } from "../utils/gameMedia";
-import { startMediaSync, stopMediaSync, type SyncItem } from "../utils/mediaSync";
+import { readyMedia, startMediaSync, stopMediaSync, type SyncItem } from "../utils/mediaSync";
 
 export type PlayerState = "selecting" | "compressing" | "uploading" | "ready";
 
@@ -169,6 +169,8 @@ function request<T>(
 
 // One key pair per app session: its public half lets other players seal the room key for us.
 let keyPair: KeyPair | null = null;
+/** Media announced before we had the room key: downloaded as soon as it arrives. */
+let waitingForKey: { pin: string; media: SyncItem[] } | null = null;
 const myKeyPair = () => (keyPair ??= generateKeyPair());
 
 const EMPTY_GAME_STATE = {
@@ -200,6 +202,7 @@ export const useSocket = create<SocketState>((set, get) => {
   /** Leaves the game's state behind, deleting media files left on the phone. */
   const resetGame = (extra: Partial<SocketState> = {}) => {
     stopMediaSync();
+    waitingForKey = null;
     const pin = get().room?.pin;
     if (pin) clearGameMedia(pin);
     clearPrepared();
@@ -267,7 +270,10 @@ export const useSocket = create<SocketState>((set, get) => {
       // Also sent when we come back during a game: media still missing is fetched again.
       socket.on("sync-media", ({ media }: { media: SyncItem[] }) => {
         const pin = get().session?.pin;
-        if (pin) get().syncGameMedia(pin, media);
+        if (!pin) return;
+        get().syncGameMedia(pin, media);
+        // Also after a reconnect, when what we reported before may have been lost.
+        socket.emit("media-ready", { pin, indexes: readyMedia() });
       });
       socket.on("game-finished", () => {
         stopMediaSync();
@@ -292,7 +298,9 @@ export const useSocket = create<SocketState>((set, get) => {
           set({ roomKey: openRoomKey(sealed, fromBase64(sender.publicKey), myKeyPair().secretKey) });
         } catch (error) {
           console.warn("Could not open the room key:", error);
+          return;
         }
+        if (waitingForKey) get().syncGameMedia(waitingForKey.pin, waitingForKey.media);
       });
 
       // Coming back to the foreground: a connection that died while the phone was
@@ -338,9 +346,11 @@ export const useSocket = create<SocketState>((set, get) => {
     syncGameMedia: (pin, media) => {
       const { uploadToken, roomKey } = get();
       if (!uploadToken || !roomKey) {
-        console.warn("Can't get the game's media: missing room key");
+        console.warn("Can't get the game's media yet: missing room key");
+        waitingForKey = { pin, media };
         return Promise.resolve();
       }
+      waitingForKey = null;
       return startMediaSync(
         {
           serverUrl: SOCKET_URL,
@@ -352,7 +362,11 @@ export const useSocket = create<SocketState>((set, get) => {
             const id = myUploads.get(filename);
             return id ? preparedMedia.get(id)?.uri : undefined;
           },
-          onMedia: (index, uri) => set((s) => ({ localMediaMap: new Map(s.localMediaMap).set(index, uri) })),
+          onMedia: (index, uri) => {
+            set((s) => ({ localMediaMap: new Map(s.localMediaMap).set(index, uri) }));
+            // The server holds a round until every phone can show it.
+            get().socket?.emit("media-ready", { pin, indexes: [index] });
+          },
         },
         media
       );

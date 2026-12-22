@@ -31,6 +31,12 @@ export interface GameServerOptions {
   firstRoundDelayMs?: number;
   /** How long owners have to upload the media chosen for the game. */
   collectTimeoutMs?: number;
+  /** While collecting, a player who shows no progress for this long is no longer waited for. */
+  uploadStallMs?: number;
+  /** How long the game waits for every phone to download the first rounds. */
+  syncTimeoutMs?: number;
+  /** How long a round may be held for phones still downloading its media. */
+  roundMediaWaitMs?: number;
   /** Pause after a skipped round before the next media shows. */
   skipPauseMs?: number;
   /** Media older than this is deleted from disk, whatever the game state (backstop). */
@@ -63,6 +69,9 @@ export class GameServer {
   private readonly graceMs: number;
   private readonly firstRoundDelayMs: number;
   private readonly collectTimeoutMs: number;
+  private readonly uploadStallMs: number;
+  private readonly syncTimeoutMs: number;
+  private readonly roundMediaWaitMs: number;
   private readonly skipPauseMs: number;
   private readonly captionWriteMs: number;
   private readonly captionVoteMs: number;
@@ -74,6 +83,9 @@ export class GameServer {
     this.graceMs = options.reconnectGraceMs ?? 60_000;
     this.firstRoundDelayMs = options.firstRoundDelayMs ?? 2000;
     this.collectTimeoutMs = options.collectTimeoutMs ?? 30_000;
+    this.uploadStallMs = options.uploadStallMs ?? 8000;
+    this.syncTimeoutMs = options.syncTimeoutMs ?? 12_000;
+    this.roundMediaWaitMs = options.roundMediaWaitMs ?? 6000;
     this.skipPauseMs = options.skipPauseMs ?? 1500;
     this.captionWriteMs = options.captionWriteMs ?? 40_000;
     this.captionVoteMs = options.captionVoteMs ?? 20_000;
@@ -234,6 +246,12 @@ export class GameServer {
       this.startIfEveryoneSynced(room);
     });
 
+    onMember("media-ready", (data, { room, player }) => {
+      player.reportsMedia = true;
+      data.indexes.forEach((index) => player.mediaReady.add(index));
+      this.resumeHeldRound(room);
+    });
+
     // The game now starts automatically once every player has the media.
     // Kept so older clients that still send it don't error.
     onMember("start-game", (_data, { room }) => this.startIfEveryoneSynced(room));
@@ -380,17 +398,61 @@ export class GameServer {
     room.syncStage = "collecting";
     room.readyPlayers.clear();
 
+    room.waitingForMedia = false;
+
     for (const player of room.players) {
       player.uploadsDone = !room.deck.some((m) => m.ownerId === player.id);
+      player.uploadActivityAt = Date.now();
+      player.mediaReady.clear();
       this.requestUploads(room, player);
     }
     this.broadcastRoom(room);
 
+    this.watchCollecting(room, Date.now() + this.collectTimeoutMs);
+    this.finishCollectingIfDone(room);
+  }
+
+  /**
+   * One phone that sends nothing (offline, frozen, app in the background) must not
+   * hold everyone: it's dropped from the wait once it stops making progress, and
+   * the whole phase ends at `deadline` in any case.
+   */
+  private watchCollecting(room: Room, deadline: number) {
     this.clearRoundTimer(room.pin);
     this.roundTimers.set(
       room.pin,
-      setTimeout(() => this.finishCollecting(room), this.collectTimeoutMs)
+      setTimeout(
+        () => {
+          if (room.syncStage !== "collecting") return;
+          const now = Date.now();
+          const waiting = room.players.some(
+            (p) => !p.uploadsDone && (p.uploadsInFlight > 0 || now - p.uploadActivityAt < this.uploadStallMs)
+          );
+          if (!waiting || now >= deadline) this.finishCollecting(room);
+          else this.watchCollecting(room, deadline);
+        },
+        Math.min(500, this.uploadStallMs, this.collectTimeoutMs)
+      )
     );
+  }
+
+  uploadStarted(player: Player) {
+    player.uploadsInFlight++;
+    player.uploadActivityAt = Date.now();
+  }
+
+  uploadEnded(player: Player) {
+    player.uploadsInFlight = Math.max(0, player.uploadsInFlight - 1);
+    player.uploadActivityAt = Date.now();
+  }
+
+  /** An uploaded file whose item is known right away: no need to wait for "uploads-complete". */
+  mediaUploaded(room: Room, player: Player, id: string, filename: string) {
+    if (room.gameState !== "syncing" || room.syncStage !== "collecting") return;
+    const mine = room.deck.filter((m) => m.ownerId === player.id);
+    const item = mine.find((m) => m.id === id);
+    if (item && !item.filename) item.filename = filename;
+    if (mine.every((m) => m.filename)) player.uploadsDone = true;
     this.finishCollectingIfDone(room);
   }
 
@@ -443,6 +505,11 @@ export class GameServer {
 
     this.io.to(room.pin).emit("sync-media", { media: this.publicDeck(room), count: room.deck.length });
     this.broadcastRoom(room);
+    // Late phones join the game anyway and finish downloading while it runs.
+    this.roundTimers.set(
+      room.pin,
+      setTimeout(() => this.startPlaying(room), this.syncTimeoutMs)
+    );
   }
 
   /** Media list sent to players: never includes who owns what. */
@@ -452,8 +519,16 @@ export class GameServer {
 
   private startIfEveryoneSynced(room: Room) {
     if (room.gameState !== "syncing" || room.syncStage !== "downloading") return;
-    if (!room.players.every((p) => room.readyPlayers.has(p.id))) return;
+    // A phone that already held up the uploads isn't waited for a second time (it
+    // still joins the game, and catches up if it can).
+    if (room.readyPlayers.size === 0) return;
+    if (!room.players.every((p) => room.readyPlayers.has(p.id) || !p.uploadsDone)) return;
+    this.startPlaying(room);
+  }
 
+  private startPlaying(room: Room) {
+    if (!this.registry.rooms.has(room.pin) || room.gameState !== "syncing" || room.syncStage !== "downloading") return;
+    this.clearRoundTimer(room.pin);
     room.gameState = "playing";
     room.syncStage = null;
     room.currentRound = 0;
@@ -537,9 +612,10 @@ export class GameServer {
   // ── Rounds ───────────────────────────────────────────────────────────────
 
   /** Moves to the next playable media, or ends the game. */
-  private nextRound(room: Room) {
+  private nextRound(room: Room, mediaWaitOver = false) {
     this.clearRoundTimer(room.pin);
     this.hideMediaAgain(room);
+    room.waitingForMedia = false;
     const inRoom = new Set(room.players.map((p) => p.id));
 
     // Skip media from players who have left the game: nobody could guess them.
@@ -551,6 +627,20 @@ export class GameServer {
 
     if (position >= room.deck.length || room.currentRound >= room.totalRounds) {
       this.finishGame(room);
+      return;
+    }
+
+    // Everyone must see the same photo at the same time: hold the round for a
+    // moment if a phone is still downloading it.
+    if (!mediaWaitOver && !this.everyoneCanShow(room, room.deck[position].index)) {
+      room.phase = null;
+      room.waitingForMedia = true;
+      this.roundTimers.set(
+        room.pin,
+        setTimeout(() => {
+          if (this.registry.rooms.has(room.pin) && room.gameState === "playing") this.nextRound(room, true);
+        }, this.roundMediaWaitMs)
+      );
       return;
     }
 
@@ -575,6 +665,19 @@ export class GameServer {
     this.io.to(room.pin).emit("new-round", this.roundPayload(room));
     const timer = setTimeout(() => this.endRound(room), room.settings.timer * 1000 + ROUND_GRACE_MS);
     this.roundTimers.set(room.pin, timer);
+  }
+
+  /** Players who are offline, or whose app is too old to say what it has, are not waited for. */
+  private everyoneCanShow(room: Room, index: number) {
+    return room.players.every((p) => !p.connected || !p.reportsMedia || p.mediaReady.has(index));
+  }
+
+  /** Something changed while a round was held for its media: start it if nobody is missing it now. */
+  private resumeHeldRound(room: Room) {
+    if (room.gameState !== "playing" || !room.waitingForMedia) return;
+    const inRoom = new Set(room.players.map((p) => p.id));
+    const next = room.deck.slice(room.deckPosition + 1).find((m) => inRoom.has(m.ownerId));
+    if (!next || this.everyoneCanShow(room, next.index)) this.nextRound(room);
   }
 
   private roundPayload(room: Room) {
@@ -827,6 +930,7 @@ export class GameServer {
     const { room, player } = ctx;
     this.broadcastRoom(room);
     if (room.currentMedia?.ownerId === player.id) this.hideMediaAgain(room);
+    this.resumeHeldRound(room);
 
     // Keep the seat for a while so a brief network drop or app switch isn't fatal.
     clearTimeout(this.disconnectTimers.get(player.id));
@@ -869,9 +973,17 @@ export class GameServer {
         }
       }
     }
+    // Lost the connection while the game was starting: leave the lobby like everyone else.
+    if (room.gameState === "playing") {
+      socket.emit("game-started", { currentRound: Math.max(1, room.currentRound), totalRounds: room.totalRounds });
+    }
     if (room.gameState === "syncing" && room.syncStage === "collecting") {
+      player.uploadActivityAt = Date.now();
       this.requestUploads(room, player);
     } else if (room.gameState === "syncing" && !room.readyPlayers.has(player.id)) {
+      socket.emit("sync-media", { media: this.publicDeck(room), count: room.deck.length });
+    } else if (room.gameState === "playing" && (!room.currentMedia || room.waitingForMedia)) {
+      // The next round is about to start.
       socket.emit("sync-media", { media: this.publicDeck(room), count: room.deck.length });
     } else if (room.gameState === "playing" && room.currentMedia) {
       // The phone may have lost media it hadn't downloaded yet (e.g. the app restarted).
@@ -909,6 +1021,7 @@ export class GameServer {
     this.startIfEveryoneSynced(room);
     this.endRoundIfEveryoneGuessed(room);
     this.recheckCaption(room);
+    this.resumeHeldRound(room);
     if (room.gameState === "playing" && room.players.length < 2) this.finishGame(room);
   }
 

@@ -18,8 +18,9 @@ const url = process.argv[2] ?? "http://localhost:7171";
 const playerCount = Number(process.argv[3] ?? 8);
 const rounds = Number(process.argv[4] ?? 10);
 const mediaKB = Number(process.argv[5] ?? 600);
-/** "first": ready once the first 2 rounds are downloaded (current app); "all": after everything (old app). */
-const readyMode = process.argv[6] ?? "first";
+/** "priority": ready once the first round is downloaded, on its own, before the others start (current app);
+ *  "first": once the first 2 are, among 4 downloads at a time (app v9); "all": after everything (older apps). */
+const readyMode = process.argv[6] ?? "priority";
 
 const FILE_AAD = new TextEncoder().encode("media-roulette:file:v1");
 const SEAL_INFO = new TextEncoder().encode("media-roulette:room-key:v1");
@@ -89,7 +90,7 @@ function wire(bot: Bot) {
         const cipher = xchacha20poly1305(bot.roomKey!, nonce, FILE_AAD).encrypt(fakeJpeg());
         const form = new FormData();
         form.append("media", new Blob([Buffer.from("MRE1"), nonce, cipher]), "file");
-        const res = await fetch(`${url}/upload`, { method: "POST", body: form, headers: { "x-upload-token": bot.uploadToken } });
+        const res = await fetch(`${url}/upload`, { method: "POST", body: form, headers: { "x-upload-token": bot.uploadToken, "x-media-id": id } });
         if (res.status !== 200) return console.log(`${bot.name}: upload HTTP ${res.status}`);
         done.push({ id, filename: ((await res.json()) as any).filename });
       })
@@ -101,7 +102,7 @@ function wire(bot: Bot) {
     bot.timings.syncMedia = Date.now();
     let failed = 0;
     let got = 0;
-    const needed = Math.min(2, media.length);
+    const needed = Math.min(readyMode === "priority" ? 1 : 2, media.length);
     const sorted = [...media].sort((a: any, b: any) => a.index - b.index);
     const ready = () => {
       if (bot.timings.ready) return;
@@ -120,10 +121,15 @@ function wire(bot: Bot) {
         }
         const data = new Uint8Array(await res.arrayBuffer());
         xchacha20poly1305(bot.roomKey!, data.subarray(4, 28), FILE_AAD).decrypt(data.subarray(28));
-        if (m.index < needed && ++got === needed && readyMode === "first") ready();
+        if (m.index < needed && ++got === needed && readyMode !== "all") ready();
       }
     };
-    await Promise.all(Array.from({ length: readyMode === "first" ? 4 : 3 }, worker));
+    if (readyMode === "priority") {
+      let firstDone = false;
+      const first = Promise.all(Array.from({ length: needed }, worker)).then(() => (firstDone = true));
+      while (!bot.timings.ready && !firstDone) await new Promise((r) => setTimeout(r, 20));
+      await Promise.all([first, ...Array.from({ length: 4 - needed }, worker)]);
+    } else await Promise.all(Array.from({ length: readyMode === "first" ? 4 : 3 }, worker));
     bot.timings.downloaded = Date.now();
     if (failed) console.log(`${bot.name}: ${failed}/${media.length} downloads FAILED`);
     ready();

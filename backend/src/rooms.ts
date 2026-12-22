@@ -57,6 +57,10 @@ export class RoomRegistry {
       hasRoomKey: isHost,
       roomKeyShare: null,
       uploadsDone: false,
+      uploadActivityAt: 0,
+      uploadsInFlight: 0,
+      reportsMedia: false,
+      mediaReady: new Set(),
       seriesWins: 0,
       seriesScore: 0,
     };
@@ -90,6 +94,7 @@ export class RoomRegistry {
       syncStage: null,
       deck: [],
       deckPosition: -1,
+      waitingForMedia: false,
       currentRound: 0,
       totalRounds: 0,
       currentMedia: null,

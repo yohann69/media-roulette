@@ -100,6 +100,7 @@ export function MediaDisplay({
       <View style={StyleSheet.absoluteFill}>
         <Image
           source={{ uri }}
+          cachePolicy="memory"
           style={[StyleSheet.absoluteFill, { opacity: 0.3 }]}
           contentFit="cover"
           blurRadius={20}
@@ -135,6 +136,8 @@ export function MediaDisplay({
         {uri && media.mediaType === "photo" && pixelSize === undefined && (
           <Image
             source={{ uri }}
+            // Decrypted photos must not stay on disk after the game.
+            cachePolicy="memory"
             // A new round never shows the previous round's photo while loading.
             recyclingKey={media.id}
             style={{ width: displayWidth, height: displayHeight }}

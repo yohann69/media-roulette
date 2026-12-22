@@ -1,3 +1,4 @@
+import { randomUUID } from "expo-crypto";
 import { Directory, File, Paths } from "expo-file-system";
 import { decryptMedia, encryptMedia } from "./e2e";
 
@@ -18,9 +19,13 @@ function directory(name: string): Directory {
 
 const extensionFor = (mediaType: "photo" | "video") => (mediaType === "video" ? "mp4" : "jpg");
 
-/** Moves a freshly compressed file into the prepared folder. Returns its new URI. */
+/**
+ * Moves a freshly compressed file into the prepared folder. Returns its new URI.
+ * The name is never reused: ids start over at each game ("m0", "m1"...), and the
+ * image cache would show a previous game's photo for a name it has already seen.
+ */
 export function storePrepared(sourceUri: string, id: string, mediaType: "photo" | "video"): string {
-  const destination = new File(directory(PREPARED), `${id}.${extensionFor(mediaType)}`);
+  const destination = new File(directory(PREPARED), `${id}-${randomUUID()}.${extensionFor(mediaType)}`);
   if (destination.exists) destination.delete();
   new File(sourceUri).moveSync(destination);
   return destination.uri;
@@ -71,7 +76,9 @@ export async function encryptForUpload(uri: string, roomKey: Uint8Array, name: s
   return encrypted;
 }
 
-/** Downloads an encrypted game file and writes its decrypted content. Returns the playable URI. */
+/** A download that hangs is given up and retried, instead of leaving the round without its photo. */
+const DOWNLOAD_TIMEOUT_MS = 20_000;
+
 /** Largest decrypted media accepted (the app's own files are a few MB at most). */
 const MAX_MEDIA_BYTES = 12 * 1024 * 1024;
 
@@ -82,6 +89,7 @@ export function looksLikeGameMedia(bytes: Uint8Array, mediaType: "photo" | "vide
   return bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70; // "ftyp"
 }
 
+/** Downloads an encrypted game file and writes its decrypted content. Returns the playable URI. */
 export async function downloadAndDecrypt(options: {
   url: string;
   token: string;
@@ -91,10 +99,13 @@ export async function downloadAndDecrypt(options: {
   mediaType: "photo" | "video";
 }): Promise<string> {
   const dir = gameDirectory(options.pin);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT_MS);
   const encrypted = await File.downloadFileAsync(options.url, new File(dir, `${options.index}.bin`), {
     headers: { "x-upload-token": options.token },
     idempotent: true,
-  });
+    signal: controller.signal,
+  }).finally(() => clearTimeout(timer));
   try {
     const plain = decryptMedia(await encrypted.bytes(), options.roomKey);
     // Another player's phone produced this file: only pass on the formats the app
