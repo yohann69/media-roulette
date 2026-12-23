@@ -1,0 +1,156 @@
+{
+  "hold_show_again": {
+    "en": "Hold to show again",
+    "fr": "Maintenir pour remontrer",
+    "es": "Mantén pulsado para repetir",
+    "de": "Halten zum Wiederzeigen",
+    "it": "Tieni premuto per rivederla",
+    "pt": "Segure para mostrar de novo",
+    "ru": "Удерживайте, чтобы показать снова",
+    "cn": "按住再次显示",
+    "zh": "按住再次顯示"
+  },
+  "invite": {
+    "en": "Invite",
+    "fr": "Inviter",
+    "es": "Invitar",
+    "de": "Einladen",
+    "it": "Invita",
+    "pt": "Convidar",
+    "ru": "Пригласить",
+    "cn": "邀请",
+    "zh": "邀請"
+  },
+  "invite_text": {
+    "en": "Join my Media Roulette game! PIN: %1$s\n%2$s",
+    "fr": "Rejoins ma partie de Media Roulette ! PIN : %1$s\n%2$s",
+    "es": "¡Únete a mi partida de Media Roulette! PIN: %1$s\n%2$s",
+    "de": "Komm in mein Media-Roulette-Spiel! PIN: %1$s\n%2$s",
+    "it": "Unisciti alla mia partita di Media Roulette! PIN: %1$s\n%2$s",
+    "pt": "Entre no meu jogo de Media Roulette! PIN: %1$s\n%2$s",
+    "ru": "Заходи в мою игру Media Roulette! PIN: %1$s\n%2$s",
+    "cn": "来加入我的 Media Roulette 游戏！PIN：%1$s\n%2$s",
+    "zh": "來加入我的 Media Roulette 遊戲！PIN：%1$s\n%2$s"
+  },
+  "it_was": {
+    "en": "It was…",
+    "fr": "C'était…",
+    "es": "Era…",
+    "de": "Es war…",
+    "it": "Era…",
+    "pt": "Foi…",
+    "ru": "Это…",
+    "cn": "答案是……",
+    "zh": "答案是……"
+  },
+  "own_media_hint": {
+    "en": "It's yours! Hold it to hide it.",
+    "fr": "C'est la vôtre ! Maintenez-la pour la cacher.",
+    "es": "¡Es tuya! Mantenla pulsada para ocultarla.",
+    "de": "Das ist deins! Halten, um es auszublenden.",
+    "it": "È tua! Tieni premuto per nasconderla.",
+    "pt": "É sua! Segure para ocultar.",
+    "ru": "Это ваше! Удерживайте, чтобы скрыть.",
+    "cn": "这是你的！按住可隐藏。",
+    "zh": "這是你的！按住可隱藏。"
+  },
+  "reconnecting": {
+    "en": "Reconnecting…",
+    "fr": "Reconnexion…",
+    "es": "Reconectando…",
+    "de": "Verbindung wird wiederhergestellt…",
+    "it": "Riconnessione…",
+    "pt": "Reconectando…",
+    "ru": "Переподключение…",
+    "cn": "正在重新连接……",
+    "zh": "正在重新連線……"
+  },
+  "delete_digit": {
+    "en": "Delete",
+    "fr": "Effacer",
+    "es": "Borrar",
+    "de": "Löschen",
+    "it": "Cancella",
+    "pt": "Apagar",
+    "ru": "Удалить",
+    "cn": "删除",
+    "zh": "刪除"
+  },
+  "spin_wheel": {
+    "en": "Spin the wheel",
+    "fr": "Faire tourner la roue",
+    "es": "Girar la ruleta",
+    "de": "Rad drehen",
+    "it": "Gira la ruota",
+    "pt": "Girar a roleta",
+    "ru": "Крутить колесо",
+    "cn": "转动转盘",
+    "zh": "轉動轉盤"
+  },
+  "waiting_players": {
+    "en": "Waiting for more players…",
+    "fr": "En attente d'autres joueurs…",
+    "es": "Esperando a más jugadores…",
+    "de": "Warten auf weitere Spieler…",
+    "it": "In attesa di altri giocatori…",
+    "pt": "Aguardando mais jogadores…",
+    "ru": "Ждём других игроков…",
+    "cn": "等待更多玩家……",
+    "zh": "等待更多玩家……"
+  },
+  "seconds_short": {
+    "en": "%1$s s",
+    "fr": "%1$s s",
+    "es": "%1$s s",
+    "de": "%1$s s",
+    "it": "%1$s s",
+    "pt": "%1$s s",
+    "ru": "%1$s с",
+    "cn": "%1$s 秒",
+    "zh": "%1$s 秒"
+  },
+  "item_removed_hint": {
+    "en": "Tap to swap · Hold to preview",
+    "fr": "Touchez pour changer · Maintenez pour voir",
+    "es": "Toca para cambiar · Mantén para ver",
+    "de": "Tippen: tauschen · Halten: ansehen",
+    "it": "Tocca per cambiare · Tieni per vedere",
+    "pt": "Toque para trocar · Segure para ver",
+    "ru": "Нажмите — заменить · Удерживайте — посмотреть",
+    "cn": "点按更换 · 长按预览",
+    "zh": "點按更換 · 長按預覽"
+  },
+  "mode_special": {
+    "en": "Special modes",
+    "fr": "Modes spéciaux",
+    "es": "Modos especiales",
+    "de": "Spezialmodi",
+    "it": "Modalità speciali",
+    "pt": "Modos especiais",
+    "ru": "Особые режимы",
+    "cn": "特殊模式",
+    "zh": "特殊模式"
+  },
+  "awards": {
+    "en": "Awards",
+    "fr": "Récompenses",
+    "es": "Premios",
+    "de": "Auszeichnungen",
+    "it": "Premi",
+    "pt": "Prêmios",
+    "ru": "Награды",
+    "cn": "奖项",
+    "zh": "獎項"
+  },
+  "choose_mode": {
+    "en": "Game mode",
+    "fr": "Mode de jeu",
+    "es": "Modo de juego",
+    "de": "Spielmodus",
+    "it": "Modalità",
+    "pt": "Modo de jogo",
+    "ru": "Режим игры",
+    "cn": "游戏模式",
+    "zh": "遊戲模式"
+  }
+}
