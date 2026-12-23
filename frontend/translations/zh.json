@@ -44,7 +44,6 @@
   },
   "selection": {
     "title": "您的隨機媒體",
-    "description": "從您的圖庫中隨機選擇 {count} 個項目。點擊某一項可替換它，長按可預覽，或點擊「重新選擇」全部更換。",
     "loadingMedia": "正在載入您的媒體...",
     "requestingPermission": "正在請求權限...",
     "loadingNewItems": "正在載入新項目...",
@@ -55,8 +54,8 @@
     "ready": "準備就緒",
     "uploading": "上傳中...",
     "blindModeMessage": "盲選模式：您的媒體將被隨機選擇 🎲",
-    "trustCountdown": "盲選模式：點擊不想分享的項目進行替換。{seconds} 秒後確認",
-    "itemHint": "點擊替換，長按預覽"
+    "itemHint": "查看大圖",
+    "hideHint": "遊戲中長按自己的照片即可隱藏。"
   },
   "lobby": {
     "title": "遊戲大廳",
@@ -207,7 +206,7 @@
   "permissionInfo": {
     "title": "您的照片如何被使用",
     "point1": "遊戲會從您的圖庫中隨機挑選照片和影片。",
-    "point2": "您會先看到它們，並可以替換任何不想分享的內容。",
+    "point2": "您會先看到它們，並可以全部重新抽取。盲選模式下，它們會保持神祕。",
     "point3": "只有被選入遊戲的內容才會被分享，並經過端對端加密。",
     "point4": "在回合中長按您自己的照片即可隱藏它。遊戲結束後所有內容都會被刪除。",
     "limitedAccess": "您只允許存取部分照片。請選擇更多照片來遊戲。",
@@ -257,6 +256,8 @@
     "useAll": "全部使用",
     "excludeAll": "全部排除",
     "noResults": "沒有符合的相簿。",
-    "systemAlbums": "系統相簿"
+    "systemAlbums": "系統相簿",
+    "chatFoldersExcluded": "不使用其任何資料夾",
+    "chatFoldersUsed": "可使用其資料夾"
   }
 }

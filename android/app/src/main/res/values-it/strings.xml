@@ -35,7 +35,6 @@
     <string name="join_error">Impossibile unirsi. Controlla il PIN.</string>
     <string name="join_scan_qr">Scansiona codice QR</string>
     <string name="selection_title">I tuoi media casuali</string>
-    <string name="selection_description">%1$s elementi casuali dalla tua galleria. Tocca un elemento per sostituirlo, tieni premuto per l\'anteprima, o tocca \"Rilancia\" per cambiarli tutti.</string>
     <string name="selection_loading_media">Caricamento dei tuoi media...</string>
     <string name="selection_requesting_permission">Richiesta autorizzazione...</string>
     <string name="selection_loading_new_items">Caricamento nuovi elementi...</string>
@@ -46,8 +45,8 @@
     <string name="selection_ready">Pronto</string>
     <string name="selection_uploading">Caricamento...</string>
     <string name="selection_blind_mode_message">Modalità alla cieca: i tuoi media vengono scelti per te 🎲</string>
-    <string name="selection_trust_countdown">Modalità alla cieca: tocca ciò che preferisci non condividere. Conferma tra %1$s s</string>
-    <string name="selection_item_hint">Tocca per sostituirlo, tieni premuto per l\'anteprima</string>
+    <string name="selection_item_hint">Ingrandisci</string>
+    <string name="selection_hide_hint">Durante la partita, tieni premuta una tua foto per nasconderla.</string>
     <string name="lobby_title">Sala d\'attesa</string>
     <string name="lobby_players">Giocatori</string>
     <string name="lobby_start_game">Inizia partita</string>
@@ -171,7 +170,7 @@
     <string name="qr_scanner_scanned">Codice QR scansionato!</string>
     <string name="permission_info_title">Come vengono usate le tue foto</string>
     <string name="permission_info_point1">Il gioco sceglie foto e video a caso dalla tua galleria.</string>
-    <string name="permission_info_point2">Li vedi prima e puoi sostituire quelli che preferisci non condividere.</string>
+    <string name="permission_info_point2">Li vedi prima e puoi estrarli tutti di nuovo. In modalità cieca restano una sorpresa.</string>
     <string name="permission_info_point3">Vengono condivisi solo quelli scelti per la partita, crittografati end-to-end.</string>
     <string name="permission_info_point4">Tieni premuta una tua foto durante un round per nasconderla. Tutto viene eliminato dopo la partita.</string>
     <string name="permission_info_limited_access">Hai dato accesso solo ad alcune foto. Scegline altre per giocare.</string>
@@ -212,6 +211,8 @@
     <string name="albums_exclude_all">Escludi tutti</string>
     <string name="albums_no_results">Nessun album corrisponde alla ricerca.</string>
     <string name="albums_system_albums">Album di sistema</string>
+    <string name="albums_chat_folders_excluded">Nessuna delle sue cartelle è usata</string>
+    <string name="albums_chat_folders_used">Le sue cartelle possono essere usate</string>
     <string name="hold_show_again">Tieni premuto per rivederla</string>
     <string name="invite">Invita</string>
     <string name="invite_text">Unisciti alla mia partita di Media Roulette! PIN: %1$s\n%2$s</string>
@@ -222,7 +223,6 @@
     <string name="spin_wheel">Gira la ruota</string>
     <string name="waiting_players">In attesa di altri giocatori…</string>
     <string name="seconds_short">%1$s s</string>
-    <string name="item_removed_hint">Tocca per cambiare · Tieni per vedere</string>
     <string name="mode_special">Modalità speciali</string>
     <string name="awards">Premi</string>
     <string name="choose_mode">Modalità</string>

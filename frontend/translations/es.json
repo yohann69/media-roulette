@@ -44,7 +44,6 @@
   },
   "selection": {
     "title": "Tus medios aleatorios",
-    "description": "{count} elementos aleatorios de tu galería. Toca uno para cambiarlo, mantén pulsado para verlo, o toca \"Volver a lanzar\" para cambiarlos todos.",
     "loadingMedia": "Cargando tus medios...",
     "requestingPermission": "Solicitando permiso...",
     "loadingNewItems": "Cargando nuevos elementos...",
@@ -55,8 +54,8 @@
     "ready": "Listo",
     "uploading": "Subiendo...",
     "blindModeMessage": "Modo a ciegas: tus archivos se eligen por ti 🎲",
-    "trustCountdown": "Modo a ciegas: toca lo que prefieras no compartir. Se confirma en {seconds} s",
-    "itemHint": "Toca para cambiarlo, mantén pulsado para verlo"
+    "itemHint": "Ver en grande",
+    "hideHint": "Durante la partida, mantén pulsada una foto tuya para ocultarla."
   },
   "lobby": {
     "title": "Sala de espera",
@@ -210,7 +209,7 @@
   "permissionInfo": {
     "title": "Cómo se usan tus fotos",
     "point1": "El juego elige fotos y videos al azar de tu galería.",
-    "point2": "Los ves primero y puedes cambiar los que prefieras no compartir.",
+    "point2": "Los ves primero y puedes volver a sortearlos todos. En el modo ciego, son una sorpresa.",
     "point3": "Solo se comparten los elegidos para la partida, cifrados de extremo a extremo.",
     "point4": "Mantén pulsada tu propia foto durante una ronda para ocultarla. Todo se borra después de la partida.",
     "limitedAccess": "Solo diste acceso a algunas fotos. Elige más para jugar.",
@@ -263,6 +262,8 @@
     "useAll": "Usar todos",
     "excludeAll": "Excluir todos",
     "noResults": "Ningún álbum coincide con tu búsqueda.",
-    "systemAlbums": "Álbumes del sistema"
+    "systemAlbums": "Álbumes del sistema",
+    "chatFoldersExcluded": "No se usa ninguna de sus carpetas",
+    "chatFoldersUsed": "Se pueden usar sus carpetas"
   }
 }

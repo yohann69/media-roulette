@@ -471,8 +471,9 @@ export function HomeScreen() {
                     ? [{ scale: Animated.multiply(logoAnim.scale, logoScale) }]
                     : [{ scale: logoAnim.scale }],
                   opacity: logoAnim.opacity,
+                  paddingTop: Math.max(insets.top + 4, 48), // Clear of the Dynamic Island.
                 }}
-                className="pt-12 items-center mb-8"
+                className="items-center mb-8"
               >
                 <AnimatedLogo
                   targetMode={

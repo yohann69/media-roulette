@@ -1,5 +1,6 @@
 package com.yohann69.mediaroulette.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -8,7 +9,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +23,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -63,10 +64,9 @@ import com.yohann69.mediaroulette.ui.components.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private const val PER_KIND = 20
-private const val BLIND_SECONDS = 10
+const val PER_KIND = 20
 
-/** Random picks from our gallery: tap one to swap it, hold to look closer, or draw them all again. */
+/** Random picks from our gallery: take them all, or draw them all again. Tap one to look closer. */
 @Composable
 fun SelectionScreen(settings: GameSettings, onReady: (List<LibraryItem>) -> Unit, onLeave: () -> Unit) {
     val library = LocalApp.current.library
@@ -79,15 +79,14 @@ fun SelectionScreen(settings: GameSettings, onReady: (List<LibraryItem>) -> Unit
     val kind = steps[step]
     val kept = remember { mutableStateListOf<LibraryItem>() }
     val items = remember { mutableStateListOf<LibraryItem>() }
-    /** Everything shown so far: a swap never brings one back. */
+    /** Everything shown so far: a new draw starts with what we haven't seen. */
     val seen = remember { HashSet<android.net.Uri>() }
     var loading by remember { mutableStateOf(true) }
     var preview by remember { mutableStateOf<LibraryItem?>(null) }
-    var left by remember { mutableIntStateOf(BLIND_SECONDS) }
 
     suspend fun draw() {
         loading = true
-        val next = library.random(kind, PER_KIND)
+        val next = library.random(kind, PER_KIND, seen)
         seen += next.map { it.uri }
         if (items.size == next.size) next.forEachIndexed { i, item -> items[i] = item; delay(25) } // One by one, like cards.
         else { items.clear(); items += next }
@@ -100,53 +99,36 @@ fun SelectionScreen(settings: GameSettings, onReady: (List<LibraryItem>) -> Unit
         if (step < steps.lastIndex) step++ else onReady(kept.toList())
     }
     LaunchedEffect(step) { items.clear(); draw() }
-    // Blind mode: chosen for you, with a few seconds to swap what you'd rather keep private.
-    if (mode == GameMode.Blind) LaunchedEffect(loading && items.isEmpty()) {
-        if (items.isEmpty()) return@LaunchedEffect
-        while (left > 0) { delay(1000); left-- }
-        preview = null
-        while (loading) delay(50)
-        ready()
-    }
 
     Box(Modifier.fillMaxSize()) {
+        BackHandler(preview != null) { preview = null }
         Page(
             stringResource(R.string.selection_title), onLeave, backIcon = Icons.Rounded.Close,
-            actions = { RoundIcon(Icons.Rounded.Shuffle, stringResource(R.string.selection_reroll), { if (!loading) { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate); scope.launch { draw() } } }) },
             footer = {
-                BigButton(
-                    stringResource(R.string.selection_ready) + when { mode == GameMode.Blind && items.isNotEmpty() -> " · $left"; steps.size > 1 -> " · ${step + 1}/${steps.size}"; else -> "" },
-                    ::ready, Modifier.fillMaxWidth(), enabled = !loading && items.isNotEmpty(),
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BigButton(
+                        stringResource(R.string.selection_reroll), { if (!loading) scope.launch { draw() } }, Modifier.weight(1f),
+                        icon = Icons.Rounded.Shuffle, colors = quietButton(),
+                    )
+                    BigButton(
+                        stringResource(R.string.selection_ready) + if (steps.size > 1) " · ${step + 1}/${steps.size}" else "",
+                        ::ready, Modifier.weight(1f), enabled = !loading && items.isNotEmpty(),
+                    )
+                }
             },
         ) {
-            Text(stringResource(R.string.item_removed_hint), Modifier.fillMaxWidth().padding(20.dp, 0.dp, 20.dp, 12.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.selection_hide_hint), Modifier.fillMaxWidth().padding(20.dp, 0.dp, 20.dp, 12.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             if (items.isEmpty()) Box(Modifier.fillMaxSize(), Alignment.Center) {
                 LoadingIndicator(Modifier.size(96.dp))
             }
             LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                itemsIndexed(items) { i, item ->
-                    Tile(item, onHold = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); preview = item }) {
-                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        scope.launch {
-                            val other = library.replacement(item.kind, seen)
-                            val at = items.indexOf(item)
-                            when {
-                                at < 0 -> Unit
-                                other != null -> { seen += other.uri; items[at] = other }
-                                // Nothing else in the gallery: take it out instead, but keep at least one.
-                                items.size > 1 -> items.removeAt(at)
-                                else -> haptics.performHapticFeedback(HapticFeedbackType.Reject)
-                            }
-                        }
-                    }
-                }
+                items(items) { item -> Tile(item) { preview = item } }
             }
         }
         AnimatedVisibility(preview != null, enter = fadeIn() + scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec(), 0.6f), exit = fadeOut() + scaleOut(targetScale = 0.8f)) {
             var shown by remember { mutableStateOf(preview) }
             if (preview != null) shown = preview
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.88f)).combinedClickable(onClick = { preview = null }).safeDrawingPadding().padding(20.dp), Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.88f)).clickable { preview = null }.safeDrawingPadding().padding(20.dp), Alignment.Center) {
                 shown?.let { AsyncImage(it.uri, null, Modifier.fillMaxSize().clip(RoundedCornerShape(32.dp)), contentScale = ContentScale.Fit) }
                 RoundIcon(Icons.Rounded.Close, stringResource(R.string.common_close), { preview = null }, Modifier.align(Alignment.TopEnd))
             }
@@ -155,13 +137,13 @@ fun SelectionScreen(settings: GameSettings, onReady: (List<LibraryItem>) -> Unit
 }
 
 @Composable
-private fun Tile(item: LibraryItem, onHold: () -> Unit, onTap: () -> Unit) {
+private fun Tile(item: LibraryItem, onTap: () -> Unit) {
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val hint = stringResource(R.string.selection_item_hint)
     AnimatedContent(item, transitionSpec = { (scaleIn(spec, 0.4f) + fadeIn()) togetherWith (scaleOut(targetScale = 0.6f) + fadeOut()) }, label = "tile") { shown ->
         Box(
             Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.largeIncreased).background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .combinedClickable(onClickLabel = hint, onLongClick = onHold, onClick = onTap),
+                .clickable(onClickLabel = hint, onClick = onTap),
         ) {
             AsyncImage(shown.uri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             if (shown.kind == MediaKind.Video) Row(

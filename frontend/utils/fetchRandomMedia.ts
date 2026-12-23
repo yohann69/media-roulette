@@ -1,6 +1,6 @@
 import { Album, AssetField, MediaSubtype, MediaType as LibraryMediaType, Query } from "expo-media-library";
 import type { AssetMetadata } from "expo-media-library";
-import { loadExcludedAlbums } from "./excludedAlbums";
+import { chatOf, loadAllowedChats, loadExcludedAlbums } from "./excludedAlbums";
 
 export type MediaType = "photo" | "video" | "mixed";
 
@@ -36,8 +36,17 @@ function shuffle<T>(array: T[]): T[] {
   return shuffled;
 }
 
-async function loadExcludedAssetIds(): Promise<Set<string>> {
-  const excludedAlbumIds = await loadExcludedAlbums();
+/** Everything the game must not use: excluded albums, and those of chat apps that weren't allowed. */
+export async function loadExcludedAssetIds(): Promise<Set<string>> {
+  const [excludedAlbumIds, allowedChats, albums] = await Promise.all([
+    loadExcludedAlbums(),
+    loadAllowedChats(),
+    Album.getAlbumsMetadata(),
+  ]);
+  for (const album of albums) {
+    const chat = chatOf(album.title || "");
+    if (chat && !allowedChats.has(chat)) excludedAlbumIds.add(album.id);
+  }
   const ids = new Set<string>();
   if (excludedAlbumIds.size === 0) return ids;
 
@@ -91,7 +100,7 @@ function toMediaAsset(item: AssetMetadata, kind: "photo" | "video"): MediaAsset 
   };
 }
 
-// Swapping one item at a time shouldn't re-query the library on every tap.
+// Drawing again shouldn't re-query the library every time.
 const CANDIDATE_CACHE_MS = 60_000;
 const candidateCache = new Map<string, { at: number; items: Promise<AssetMetadata[]> }>();
 
@@ -104,20 +113,10 @@ function cachedCandidates(kind: "photo" | "video"): Promise<AssetMetadata[]> {
   return items;
 }
 
-/**
- * One new random item of the given type, different from everything in `avoidIds`.
- * Used to swap a single item in the selection grid.
- */
-export async function pickReplacement(kind: "photo" | "video", avoidIds: Set<string>): Promise<MediaAsset | null> {
-  const excluded = await loadExcludedAssetIds();
-  const candidates = (await cachedCandidates(kind)).filter((item) => !excluded.has(item.id) && !avoidIds.has(item.id));
-  if (candidates.length === 0) return null;
-  return toMediaAsset(candidates[Math.floor(Math.random() * candidates.length)], kind);
-}
-
-async function pickRandom(kind: "photo" | "video", count: number, excluded: Set<string>) {
-  const candidates = (await cachedCandidates(kind)).filter((item) => !excluded.has(item.id));
-  return shuffle(candidates)
+/** Random items, those not in `seen` first. */
+async function pickRandom(kind: "photo" | "video", count: number, excluded: Set<string>, seen: Set<string>) {
+  const candidates = shuffle((await cachedCandidates(kind)).filter((item) => !excluded.has(item.id)));
+  return [...candidates.filter((item) => !seen.has(item.id)), ...candidates.filter((item) => seen.has(item.id))]
     .slice(0, count)
     .map((item) => toMediaAsset(item, kind));
 }
@@ -127,16 +126,20 @@ async function pickRandom(kind: "photo" | "video", count: number, excluded: Set<
  * - "photo" / "video": `count` items of that type.
  * - "mixed": up to 20 photos followed by up to 20 videos.
  */
-export async function fetchRandomMedia(count: number = 20, type: MediaType = "mixed"): Promise<MediaAsset[]> {
+export async function fetchRandomMedia(
+  count: number = 20,
+  type: MediaType = "mixed",
+  seen: Set<string> = new Set()
+): Promise<MediaAsset[]> {
   const excluded = await loadExcludedAssetIds();
 
   if (type === "photo" || type === "video") {
-    return pickRandom(type, count, excluded);
+    return pickRandom(type, count, excluded, seen);
   }
 
   const [photos, videos] = await Promise.all([
-    pickRandom("photo", 20, excluded),
-    pickRandom("video", 20, excluded),
+    pickRandom("photo", 20, excluded, seen),
+    pickRandom("video", 20, excluded, seen),
   ]);
   return [...photos, ...videos];
 }

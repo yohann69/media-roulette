@@ -35,7 +35,6 @@
     <string name="join_error">加入失敗。請檢查PIN碼。</string>
     <string name="join_scan_qr">掃描 QR 碼</string>
     <string name="selection_title">您的隨機媒體</string>
-    <string name="selection_description">從您的圖庫中隨機選擇 %1$s 個項目。點擊某一項可替換它，長按可預覽，或點擊「重新選擇」全部更換。</string>
     <string name="selection_loading_media">正在載入您的媒體...</string>
     <string name="selection_requesting_permission">正在請求權限...</string>
     <string name="selection_loading_new_items">正在載入新項目...</string>
@@ -46,8 +45,8 @@
     <string name="selection_ready">準備就緒</string>
     <string name="selection_uploading">上傳中...</string>
     <string name="selection_blind_mode_message">盲選模式：您的媒體將被隨機選擇 🎲</string>
-    <string name="selection_trust_countdown">盲選模式：點擊不想分享的項目進行替換。%1$s 秒後確認</string>
-    <string name="selection_item_hint">點擊替換，長按預覽</string>
+    <string name="selection_item_hint">查看大圖</string>
+    <string name="selection_hide_hint">遊戲中長按自己的照片即可隱藏。</string>
     <string name="lobby_title">遊戲大廳</string>
     <string name="lobby_players">玩家</string>
     <string name="lobby_start_game">開始遊戲</string>
@@ -171,7 +170,7 @@
     <string name="qr_scanner_scanned">二維碼已掃描！</string>
     <string name="permission_info_title">您的照片如何被使用</string>
     <string name="permission_info_point1">遊戲會從您的圖庫中隨機挑選照片和影片。</string>
-    <string name="permission_info_point2">您會先看到它們，並可以替換任何不想分享的內容。</string>
+    <string name="permission_info_point2">您會先看到它們，並可以全部重新抽取。盲選模式下，它們會保持神祕。</string>
     <string name="permission_info_point3">只有被選入遊戲的內容才會被分享，並經過端對端加密。</string>
     <string name="permission_info_point4">在回合中長按您自己的照片即可隱藏它。遊戲結束後所有內容都會被刪除。</string>
     <string name="permission_info_limited_access">您只允許存取部分照片。請選擇更多照片來遊戲。</string>
@@ -212,6 +211,8 @@
     <string name="albums_exclude_all">全部排除</string>
     <string name="albums_no_results">沒有符合的相簿。</string>
     <string name="albums_system_albums">系統相簿</string>
+    <string name="albums_chat_folders_excluded">不使用其任何資料夾</string>
+    <string name="albums_chat_folders_used">可使用其資料夾</string>
     <string name="hold_show_again">按住再次顯示</string>
     <string name="invite">邀請</string>
     <string name="invite_text">來加入我的 Media Roulette 遊戲！PIN：%1$s\n%2$s</string>
@@ -222,7 +223,6 @@
     <string name="spin_wheel">轉動轉盤</string>
     <string name="waiting_players">等待更多玩家……</string>
     <string name="seconds_short">%1$s 秒</string>
-    <string name="item_removed_hint">點按更換 · 長按預覽</string>
     <string name="mode_special">特殊模式</string>
     <string name="awards">獎項</string>
     <string name="choose_mode">遊戲模式</string>

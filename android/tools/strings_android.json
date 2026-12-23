@@ -109,17 +109,6 @@
     "cn": "%1$s 秒",
     "zh": "%1$s 秒"
   },
-  "item_removed_hint": {
-    "en": "Tap to swap · Hold to preview",
-    "fr": "Touchez pour changer · Maintenez pour voir",
-    "es": "Toca para cambiar · Mantén para ver",
-    "de": "Tippen: tauschen · Halten: ansehen",
-    "it": "Tocca per cambiare · Tieni per vedere",
-    "pt": "Toque para trocar · Segure para ver",
-    "ru": "Нажмите — заменить · Удерживайте — посмотреть",
-    "cn": "点按更换 · 长按预览",
-    "zh": "點按更換 · 長按預覽"
-  },
   "mode_special": {
     "en": "Special modes",
     "fr": "Modes spéciaux",

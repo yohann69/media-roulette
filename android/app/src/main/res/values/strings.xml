@@ -36,7 +36,6 @@
     <string name="join_error">Failed to join game. Please check the PIN.</string>
     <string name="join_scan_qr">Scan QR code</string>
     <string name="selection_title">Your Random Media</string>
-    <string name="selection_description">%1$s random items from your gallery. Tap one to swap it, hold to preview, or tap \"Reroll\" for all new items.</string>
     <string name="selection_loading_media">Loading your media...</string>
     <string name="selection_requesting_permission">Requesting permission...</string>
     <string name="selection_loading_new_items">Loading new items...</string>
@@ -47,8 +46,8 @@
     <string name="selection_ready">Ready</string>
     <string name="selection_uploading">Uploading...</string>
     <string name="selection_blind_mode_message">Blind mode: your media is picked for you 🎲</string>
-    <string name="selection_trust_countdown">Blind mode: tap anything you\'d rather not share. Confirmed in %1$s s</string>
-    <string name="selection_item_hint">Tap to swap it, hold to preview</string>
+    <string name="selection_item_hint">View larger</string>
+    <string name="selection_hide_hint">During the game, hold one of your own photos to hide it.</string>
     <string name="lobby_title">Game Lobby</string>
     <string name="lobby_players">Players</string>
     <string name="lobby_start_game">Start Game</string>
@@ -198,7 +197,7 @@
     <string name="privacy_title">Privacy Policy</string>
     <string name="privacy_last_updated">Last updated: November 2026</string>
     <string name="privacy_section1_title">1. Media access</string>
-    <string name="privacy_section1_body">The app reads your photo and video library only to pick random media for the game, and only after you allow it. You see the selection first and can swap or remove anything. Only the items actually played in the game ever leave your phone: they are resized and re-encoded on your device first, which removes location and camera metadata. In Time Machine games, the year each photo was taken is also shared, and only revealed after the round.</string>
+    <string name="privacy_section1_body">The app reads your photo and video library only to pick random media for the game, and only after you allow it. You see the selection first and can draw it all again, except in Blind Mode, where it stays a surprise for everyone. You can hide your own photo during its round, exclude albums in the settings, and WhatsApp and Telegram folders are left out unless you allow them. Only the items actually played in the game ever leave your phone: they are resized and re-encoded on your device first, which removes location and camera metadata. In Time Machine games, the year each photo was taken is also shared, and only revealed after the round.</string>
     <string name="privacy_section2_title">2. What is stored</string>
     <string name="privacy_section2_body">The game server keeps only what a game needs while it runs: the room PIN, usernames, answers and scores. There are no accounts, we do not build advertising profiles, and we do not sell your data.</string>
     <string name="privacy_section3_title">3. Multiplayer data</string>
@@ -210,7 +209,7 @@
     <string name="privacy_disclaimer">This policy is a simplified explanation of how the app handles data and may not cover all legal requirements in your country. For full legal compliance, please have it reviewed by a qualified lawyer.</string>
     <string name="permission_info_title">How your photos are used</string>
     <string name="permission_info_point1">The game picks random photos and videos from your library.</string>
-    <string name="permission_info_point2">You see them first and can swap any you\'d rather not share.</string>
+    <string name="permission_info_point2">You see them first and can draw them all again. In Blind Mode, they stay a surprise.</string>
     <string name="permission_info_point3">Only the ones chosen for the game are shared, end-to-end encrypted.</string>
     <string name="permission_info_point4">Hold your own photo during a round to hide it. Everything is deleted after the game.</string>
     <string name="permission_info_limited_access">You only gave access to some photos. Choose more to play.</string>
@@ -237,6 +236,8 @@
     <string name="albums_exclude_all">Exclude all</string>
     <string name="albums_no_results">No album matches your search.</string>
     <string name="albums_system_albums">System albums</string>
+    <string name="albums_chat_folders_excluded">None of its folders are used</string>
+    <string name="albums_chat_folders_used">Its folders can be used</string>
     <string name="hold_show_again">Hold to show again</string>
     <string name="invite">Invite</string>
     <string name="invite_text">Join my Media Roulette game! PIN: %1$s\n%2$s</string>
@@ -247,7 +248,6 @@
     <string name="spin_wheel">Spin the wheel</string>
     <string name="waiting_players">Waiting for more players…</string>
     <string name="seconds_short">%1$s s</string>
-    <string name="item_removed_hint">Tap to swap · Hold to preview</string>
     <string name="mode_special">Special modes</string>
     <string name="awards">Awards</string>
     <string name="choose_mode">Game mode</string>

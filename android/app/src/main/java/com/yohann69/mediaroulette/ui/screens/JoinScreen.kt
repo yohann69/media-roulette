@@ -1,5 +1,6 @@
 package com.yohann69.mediaroulette.ui.screens
 
+import androidx.compose.ui.draw.alpha
 import android.Manifest
 import android.content.pm.PackageManager
 import android.util.Size
@@ -20,7 +21,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -125,18 +126,26 @@ fun JoinScreen(pin: String, onPin: (String) -> Unit, onBack: () -> Unit) {
     }
     Page(stringResource(R.string.join_title), onBack) {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                if (wrong) stringResource(R.string.join_error) else "", Modifier.padding(vertical = 8.dp), textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium,
-            )
-            val spoken = stringResource(R.string.join_pin_label)
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 12.dp).offset { androidx.compose.ui.unit.IntOffset(shake.value.dp.roundToPx(), 0) }
-                    .semantics(mergeDescendants = true) { contentDescription = "$spoken: ${pin.toList().joinToString(" ")}" },
-                Arrangement.spacedBy(6.dp),
-            ) { repeat(6) { i -> Digit(pin.getOrNull(i), i == pin.length, wrong && pin.length == 6, Modifier.weight(1f)) } }
-            if (busy) Box(Modifier.weight(1f), Alignment.Center) { LoadingIndicator(Modifier.size(96.dp)) }
-            else Keypad(onDigit = { if (pin.length < 6) { wrong = false; onPin(pin + it) } }, onDelete = { onPin(pin.dropLast(1)) }, onScan = { scanning = true })
+            // The code sits in the middle, the keypad at the bottom: both within reach of one thumb.
+            Column(Modifier.weight(1f), Arrangement.Center, Alignment.CenterHorizontally) {
+                val spoken = stringResource(R.string.join_pin_label)
+                Row(
+                    Modifier.fillMaxWidth().offset { androidx.compose.ui.unit.IntOffset(shake.value.dp.roundToPx(), 0) }
+                        .semantics(mergeDescendants = true) { contentDescription = "$spoken: ${pin.toList().joinToString(" ")}" },
+                    Arrangement.spacedBy(6.dp),
+                ) { repeat(6) { i -> Digit(pin.getOrNull(i), i == pin.length, wrong && pin.length == 6, Modifier.weight(1f)) } }
+                Text(
+                    if (wrong) stringResource(R.string.join_error) else "", Modifier.padding(top = 16.dp), textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            Box(contentAlignment = Alignment.Center) {
+                Keypad(
+                    !busy, onDigit = { if (pin.length < 6) { wrong = false; onPin(pin + it) } },
+                    onDelete = { onPin(pin.dropLast(1)) }, onScan = { scanning = true }, Modifier.alpha(if (busy) 0f else 1f),
+                )
+                if (busy) LoadingIndicator(Modifier.size(96.dp))
+            }
         }
     }
     if (offline) ConnectionDialog { offline = false }
@@ -152,13 +161,13 @@ private fun Digit(digit: Char?, next: Boolean, error: Boolean, modifier: Modifie
 }
 
 @Composable
-private fun ColumnScope.Keypad(onDigit: (Char) -> Unit, onDelete: () -> Unit, onScan: () -> Unit) {
+private fun Keypad(enabled: Boolean, onDigit: (Char) -> Unit, onDelete: () -> Unit, onScan: () -> Unit, modifier: Modifier) {
     val haptics = LocalHapticFeedback.current
     val scan = stringResource(R.string.join_scan_qr)
     val delete = stringResource(R.string.delete_digit)
-    Column(Modifier.weight(1f).padding(bottom = 16.dp), Arrangement.spacedBy(8.dp)) {
+    Column(modifier.padding(bottom = 12.dp), Arrangement.spacedBy(4.dp)) {
         listOf("123", "456", "789", "q0<").forEach { row ->
-            Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().height(68.dp), Arrangement.spacedBy(8.dp)) {
                 row.forEach { key ->
                     val special = !key.isDigit()
                     androidx.compose.material3.Button(
@@ -166,7 +175,8 @@ private fun ColumnScope.Keypad(onDigit: (Char) -> Unit, onDelete: () -> Unit, on
                             haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
                             when (key) { 'q' -> onScan(); '<' -> onDelete(); else -> onDigit(key) }
                         },
-                        shapes = ButtonDefaults.shapesFor(96.dp),
+                        enabled = enabled,
+                        shapes = ButtonDefaults.shapesFor(56.dp),
                         modifier = Modifier.weight(1f).fillMaxSize(),
                         colors = when (key) {
                             'q' -> quietButton()

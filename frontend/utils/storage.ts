@@ -4,6 +4,7 @@ export const STORAGE_KEYS = {
   username: "@mediaroulette:username",
   gameSettings: "@mediaroulette:gameSettings",
   excludedAlbums: "@mediaroulette:excludedAlbums",
+  allowedChats: "@mediaroulette:allowedChats",
 } as const;
 
 type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

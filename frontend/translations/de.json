@@ -44,7 +44,6 @@
   },
   "selection": {
     "title": "Ihre zufälligen Medien",
-    "description": "{count} zufällige Elemente aus Ihrer Galerie. Tippen Sie auf eines, um es zu ersetzen, halten Sie es für eine Vorschau, oder tippen Sie auf \"Neu würfeln\" für komplett neue.",
     "loadingMedia": "Ihre Medien werden geladen...",
     "requestingPermission": "Berechtigung wird angefordert...",
     "loadingNewItems": "Neue Elemente werden geladen...",
@@ -55,8 +54,8 @@
     "ready": "Bereit",
     "uploading": "Wird hochgeladen...",
     "blindModeMessage": "Blindmodus: Deine Medien werden für dich ausgewählt 🎲",
-    "trustCountdown": "Blindmodus: Tippe auf alles, was du nicht teilen möchtest. Bestätigung in {seconds} s",
-    "itemHint": "Tippen zum Ersetzen, halten für eine Vorschau"
+    "itemHint": "Größer ansehen",
+    "hideHint": "Halte im Spiel ein eigenes Foto gedrückt, um es auszublenden."
   },
   "lobby": {
     "title": "Spiel-Lobby",
@@ -210,7 +209,7 @@
   "permissionInfo": {
     "title": "So werden deine Fotos verwendet",
     "point1": "Das Spiel wählt zufällige Fotos und Videos aus deiner Mediathek.",
-    "point2": "Du siehst sie zuerst und kannst alles ersetzen, was du nicht teilen möchtest.",
+    "point2": "Du siehst sie zuerst und kannst alle neu auslosen. Im Blindmodus bleiben sie eine Überraschung.",
     "point3": "Nur die für das Spiel ausgewählten werden geteilt, Ende-zu-Ende-verschlüsselt.",
     "point4": "Halte dein eigenes Foto während einer Runde gedrückt, um es auszublenden. Nach dem Spiel wird alles gelöscht.",
     "limitedAccess": "Du hast nur Zugriff auf einige Fotos erlaubt. Wähle mehr aus, um zu spielen.",
@@ -263,6 +262,8 @@
     "useAll": "Alle verwenden",
     "excludeAll": "Alle ausschließen",
     "noResults": "Kein Album passt zu deiner Suche.",
-    "systemAlbums": "Systemalben"
+    "systemAlbums": "Systemalben",
+    "chatFoldersExcluded": "Keiner der Ordner wird verwendet",
+    "chatFoldersUsed": "Die Ordner dürfen verwendet werden"
   }
 }

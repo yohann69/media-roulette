@@ -5,9 +5,6 @@ import { useSocket } from "../../stores/useSocket";
 import { compressMediaBatch } from "../../utils/mediaCompression";
 import { storePrepared } from "../../utils/gameMedia";
 
-/** How long players can swap items in blind mode before their media is confirmed. */
-const TRUST_WINDOW_SECONDS = 10;
-
 export function useSelectionScreenLogic(
   params: { isHost?: string; pin?: string },
   onClose?: () => void
@@ -35,7 +32,6 @@ export function useSelectionScreenLogic(
     permissionGranted,
     requestPermission,
     fetchMedia,
-    replaceItem,
   } = useMediaFetcher(initialMediaCount, initialMediaType as any);
 
   const [phase, setPhase] = useState<"single" | "photos" | "videos">(
@@ -55,7 +51,6 @@ export function useSelectionScreenLogic(
   const pin = params.pin || "";
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const blindModeUploadTriggered = useRef(false);
 
   useEffect(() => {
     const initializeMedia = async () => {
@@ -72,25 +67,14 @@ export function useSelectionScreenLogic(
     initializeMedia();
   }, [room, isHost, isMixMode, phase, initialMediaType]);
 
-  // Blind ("trust") mode: the media is picked for you, but you get a short
-  // window to swap anything you'd rather not share before it's confirmed.
-  const [trustSecondsLeft, setTrustSecondsLeft] = useState<number | null>(null);
+  // Blind mode: whatever was drawn is confirmed at once, unseen, so it's a surprise for everyone.
+  const blindConfirmed = useRef(false);
   useEffect(() => {
-    if (!blindMode || media.length === 0 || loading || isUploading || blindModeUploadTriggered.current) return;
-    blindModeUploadTriggered.current = true;
-    let seconds = TRUST_WINDOW_SECONDS;
-    setTrustSecondsLeft(seconds);
-    const interval = setInterval(() => {
-      seconds -= 1;
-      setTrustSecondsLeft(seconds);
-      if (seconds <= 0) {
-        clearInterval(interval);
-        handleReadyRef.current();
-      }
-    }, 1000);
-    return () => clearInterval(interval);
+    if (!blindMode || media.length === 0 || loading || blindConfirmed.current) return;
+    blindConfirmed.current = true;
+    handleReady();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blindMode, media.length, loading, isUploading]);
+  }, [blindMode, media.length, loading]);
 
   const handleReady = async () => {
     if (!pin) return;
@@ -207,9 +191,6 @@ export function useSelectionScreenLogic(
     })();
   };
 
-  const handleReadyRef = useRef(handleReady);
-  handleReadyRef.current = handleReady;
-
   const handleReroll = async () => {
     await fetchMedia(mediaCount, getCurrentMediaType());
   };
@@ -223,10 +204,8 @@ export function useSelectionScreenLogic(
     uploadProgress,
     handleReady,
     handleReroll,
-    replaceItem,
     requestPermission,
     blindMode,
-    trustSecondsLeft,
     mediaCount,
   };
 }

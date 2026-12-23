@@ -35,7 +35,6 @@
     <string name="join_error">Не удалось присоединиться. Проверьте PIN-код.</string>
     <string name="join_scan_qr">Сканировать QR-код</string>
     <string name="selection_title">Ваши случайные медиа</string>
-    <string name="selection_description">%1$s случайных элементов из вашей галереи. Нажмите на элемент, чтобы заменить его, удерживайте для просмотра или нажмите \"Перебросить\", чтобы заменить все.</string>
     <string name="selection_loading_media">Загрузка ваших медиа...</string>
     <string name="selection_requesting_permission">Запрос разрешения...</string>
     <string name="selection_loading_new_items">Загрузка новых элементов...</string>
@@ -46,8 +45,8 @@
     <string name="selection_ready">Готово</string>
     <string name="selection_uploading">Загрузка...</string>
     <string name="selection_blind_mode_message">Слепой режим: медиа выбираются за вас 🎲</string>
-    <string name="selection_trust_countdown">Слепой режим: нажмите на то, чем не хотите делиться. Подтверждение через %1$s с</string>
-    <string name="selection_item_hint">Нажмите, чтобы заменить, удерживайте для просмотра</string>
+    <string name="selection_item_hint">Открыть крупнее</string>
+    <string name="selection_hide_hint">Во время игры удерживайте своё фото, чтобы скрыть его.</string>
     <string name="lobby_title">Игровой лобби</string>
     <string name="lobby_players">Игроки</string>
     <string name="lobby_start_game">Начать игру</string>
@@ -171,7 +170,7 @@
     <string name="qr_scanner_scanned">QR-код отсканирован!</string>
     <string name="permission_info_title">Как используются ваши фото</string>
     <string name="permission_info_point1">Игра выбирает случайные фото и видео из вашей галереи.</string>
-    <string name="permission_info_point2">Вы сначала видите их и можете заменить то, чем не хотите делиться.</string>
+    <string name="permission_info_point2">Вы сначала видите их и можете выбрать все заново. В режиме вслепую они остаются сюрпризом.</string>
     <string name="permission_info_point3">Передаются только выбранные для игры, со сквозным шифрованием.</string>
     <string name="permission_info_point4">Удерживайте своё фото во время раунда, чтобы скрыть его. После игры всё удаляется.</string>
     <string name="permission_info_limited_access">Вы дали доступ только к части фото. Выберите больше, чтобы играть.</string>
@@ -212,6 +211,8 @@
     <string name="albums_exclude_all">Исключить все</string>
     <string name="albums_no_results">Нет подходящих альбомов.</string>
     <string name="albums_system_albums">Системные альбомы</string>
+    <string name="albums_chat_folders_excluded">Папки не используются</string>
+    <string name="albums_chat_folders_used">Папки можно использовать</string>
     <string name="hold_show_again">Удерживайте, чтобы показать снова</string>
     <string name="invite">Пригласить</string>
     <string name="invite_text">Заходи в мою игру Media Roulette! PIN: %1$s\n%2$s</string>
@@ -222,7 +223,6 @@
     <string name="spin_wheel">Крутить колесо</string>
     <string name="waiting_players">Ждём других игроков…</string>
     <string name="seconds_short">%1$s с</string>
-    <string name="item_removed_hint">Нажмите — заменить · Удерживайте — посмотреть</string>
     <string name="mode_special">Особые режимы</string>
     <string name="awards">Награды</string>
     <string name="choose_mode">Режим игры</string>

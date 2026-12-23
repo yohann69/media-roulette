@@ -12,6 +12,7 @@ import { CustomModal } from "../../components/molecules/Modal";
 import { UploadProgress } from "../../components/molecules/UploadProgress";
 import { BackButton } from "../../components/atoms/BackButton";
 import { SelectionScreen } from "../selection/SelectionScreen";
+import { BlindSelection } from "../selection/BlindSelection";
 import { ExitConfirmModal } from "../../components/molecules/ExitConfirmModal";
 import { LobbyFooter } from "./LobbyFooter";
 import { useSocket } from "../../stores/useSocket";
@@ -54,22 +55,16 @@ export function LobbyScreen() {
 
   const [showWarningModal, setShowWarningModal] = useState(false);
   const [showSelectionModal, setShowSelectionModal] = useState(false);
-  const [selectionCount, setSelectionCount] = useState(20);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
 
   const currentPlayer = room?.players.find((p) => p.id === currentPlayerId);
   const currentPlayerState = currentPlayer?.state || "selecting";
   const blindMode = room?.settings?.blindMode || false;
 
-  // Open selection modal while the local player picks media (blind mode skips it; upload runs silently).
+  // Open the selection while the local player picks media. Blind mode has none: photos are a surprise.
   useEffect(() => {
     if (!room) return;
-    // Blind mode shows the selection too, for a short "swap what you don't want" window.
-    if (currentPlayerState === "selecting") {
-      setShowSelectionModal(true);
-    } else {
-      setShowSelectionModal(false);
-    }
+    setShowSelectionModal(currentPlayerState === "selecting" && !blindMode);
   }, [room, currentPlayerState, blindMode]);
 
   const players: Player[] = room?.players.map((p) => ({
@@ -166,6 +161,10 @@ export function LobbyScreen() {
 
           {isHost && allPlayersReady && <WarningBanner totalMedia={totalMedia} requiredRounds={settings.rounds} />}
 
+          {blindMode && currentPlayerState !== "ready" && (
+            <Text className="text-gray-300 text-base text-center mt-4">{t("selection.blindModeMessage")}</Text>
+          )}
+
           {uploadStage !== "idle" && currentPlayerState !== "ready" && (
             <UploadProgress stage={uploadStage} progress={uploadProgress} />
           )}
@@ -210,18 +209,19 @@ export function LobbyScreen() {
           onConfirm={handleConfirmExit}
         />
 
+        {blindMode && currentPlayer && currentPlayerState === "selecting" && <BlindSelection isHost={isHost} pin={pin} />}
+
         <CustomModal
           visible={showSelectionModal}
           onClose={handleCloseSelectionModal}
           title={t("selection.title")}
-          subtitle={t("selection.description", { count: selectionCount })}
+          subtitle={t("selection.hideHint")}
           showCloseButton={true}
         >
           <SelectionScreen
             isHost={isHost ? "true" : "false"}
             pin={pin}
             onClose={() => setShowSelectionModal(false)}
-            onMediaCountChange={setSelectionCount}
           />
         </CustomModal>
 

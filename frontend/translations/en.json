@@ -44,7 +44,6 @@
   },
   "selection": {
     "title": "Your Random Media",
-    "description": "{count} random items from your gallery. Tap one to swap it, hold to preview, or tap \"Reroll\" for all new items.",
     "loadingMedia": "Loading your media...",
     "requestingPermission": "Requesting permission...",
     "loadingNewItems": "Loading new items...",
@@ -55,8 +54,8 @@
     "ready": "Ready",
     "uploading": "Uploading...",
     "blindModeMessage": "Blind mode: your media is picked for you 🎲",
-    "trustCountdown": "Blind mode: tap anything you'd rather not share. Confirmed in {seconds} s",
-    "itemHint": "Tap to swap it, hold to preview"
+    "itemHint": "View larger",
+    "hideHint": "During the game, hold one of your own photos to hide it."
   },
   "lobby": {
     "title": "Game Lobby",
@@ -240,7 +239,7 @@
     "title": "Privacy Policy",
     "lastUpdated": "Last updated: November 2026",
     "section1Title": "1. Media access",
-    "section1Body": "The app reads your photo and video library only to pick random media for the game, and only after you allow it. You see the selection first and can swap or remove anything. Only the items actually played in the game ever leave your phone: they are resized and re-encoded on your device first, which removes location and camera metadata. In Time Machine games, the year each photo was taken is also shared, and only revealed after the round.",
+    "section1Body": "The app reads your photo and video library only to pick random media for the game, and only after you allow it. You see the selection first and can draw it all again, except in Blind Mode, where it stays a surprise for everyone. You can hide your own photo during its round, exclude albums in the settings, and WhatsApp and Telegram folders are left out unless you allow them. Only the items actually played in the game ever leave your phone: they are resized and re-encoded on your device first, which removes location and camera metadata. In Time Machine games, the year each photo was taken is also shared, and only revealed after the round.",
     "section2Title": "2. What is stored",
     "section2Body": "The game server keeps only what a game needs while it runs: the room PIN, usernames, answers and scores. There are no accounts, we do not build advertising profiles, and we do not sell your data.",
     "section3Title": "3. Multiplayer data",
@@ -254,7 +253,7 @@
   "permissionInfo": {
     "title": "How your photos are used",
     "point1": "The game picks random photos and videos from your library.",
-    "point2": "You see them first and can swap any you'd rather not share.",
+    "point2": "You see them first and can draw them all again. In Blind Mode, they stay a surprise.",
     "point3": "Only the ones chosen for the game are shared, end-to-end encrypted.",
     "point4": "Hold your own photo during a round to hide it. Everything is deleted after the game.",
     "limitedAccess": "You only gave access to some photos. Choose more to play.",
@@ -287,6 +286,8 @@
     "useAll": "Use all",
     "excludeAll": "Exclude all",
     "noResults": "No album matches your search.",
-    "systemAlbums": "System albums"
+    "systemAlbums": "System albums",
+    "chatFoldersExcluded": "None of its folders are used",
+    "chatFoldersUsed": "Its folders can be used"
   }
 }

@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.MediaStore
+import com.yohann69.mediaroulette.data.ChatApp
 import com.yohann69.mediaroulette.data.Prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,7 +30,7 @@ data class LibraryItem(
     val year: Int? get() = if (takenAt <= 0) null else Calendar.getInstance().apply { timeInMillis = takenAt }.get(Calendar.YEAR)
 }
 
-data class Album(val id: String, val title: String, val count: Int, val cover: Uri)
+data class Album(val id: String, val title: String, val count: Int, val cover: Uri, val chat: ChatApp?)
 
 enum class LibraryAccess { None, Limited, Full }
 
@@ -69,10 +70,9 @@ class MediaLibrary(private val context: Context, private val prefs: Prefs) {
         }.let { items -> prefs.excludedAlbums.let { excluded -> items.filter { it.albumId !in excluded } } }
     }
 
-    suspend fun random(kind: MediaKind, count: Int): List<LibraryItem> = candidates(kind).shuffled().take(count)
-
-    /** Another random item, never one of [avoid]. Null when the library has nothing else. */
-    suspend fun replacement(kind: MediaKind, avoid: Set<Uri>): LibraryItem? = candidates(kind).filter { it.uri !in avoid }.randomOrNull()
+    /** Random items, those not in [seen] first. */
+    suspend fun random(kind: MediaKind, count: Int, seen: Set<Uri> = emptySet()): List<LibraryItem> =
+        candidates(kind).shuffled().sortedBy { it.uri in seen }.take(count)
 
     private fun query(kind: MediaKind): List<LibraryItem> {
         if (access == LibraryAccess.None) return emptyList()
@@ -86,6 +86,13 @@ class MediaLibrary(private val context: Context, private val prefs: Prefs) {
             putStringArray(ContentResolver.QUERY_ARG_SORT_COLUMNS, arrayOf(MediaStore.MediaColumns.DATE_ADDED))
             putInt(ContentResolver.QUERY_ARG_SORT_DIRECTION, ContentResolver.QUERY_SORT_DIRECTION_DESCENDING)
             putInt(ContentResolver.QUERY_ARG_LIMIT, POOL)
+            // Left out here rather than afterwards, or a busy chat could fill the whole pool.
+            val path = MediaStore.MediaColumns.RELATIVE_PATH
+            val barred = ChatApp.entries - prefs.allowedChats
+            if (barred.isNotEmpty()) {
+                putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "$path IS NULL OR (" + barred.joinToString(" AND ") { "$path NOT LIKE ?" } + ")")
+                putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, barred.map { "%${it.folder}%" }.toTypedArray())
+            }
         }
         val items = ArrayList<LibraryItem>()
         resolver.query(base, columns, args, null)?.use { c ->
@@ -103,21 +110,24 @@ class MediaLibrary(private val context: Context, private val prefs: Prefs) {
 
     /** Every album with photos or videos, most filled first. */
     suspend fun albums(): List<Album> = withContext(Dispatchers.IO) {
-        class Draft(val title: String, val cover: Uri) { var count = 0 }
+        class Draft(val title: String, val cover: Uri, val chat: ChatApp?) { var count = 0 }
         val drafts = LinkedHashMap<String, Draft>()
         for (base in listOf(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, MediaStore.Video.Media.EXTERNAL_CONTENT_URI)) {
             resolver.query(
                 base,
-                arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.BUCKET_ID, MediaStore.MediaColumns.BUCKET_DISPLAY_NAME),
+                arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.BUCKET_ID, MediaStore.MediaColumns.BUCKET_DISPLAY_NAME, MediaStore.MediaColumns.RELATIVE_PATH),
                 null, null, "${MediaStore.MediaColumns.DATE_ADDED} DESC",
             )?.use { c ->
                 while (c.moveToNext()) {
                     val id = c.getString(1) ?: continue
-                    drafts.getOrPut(id) { Draft(c.getString(2).orEmpty(), ContentUris.withAppendedId(base, c.getLong(0))) }.count++
+                    drafts.getOrPut(id) {
+                        val path = c.getString(3).orEmpty()
+                        Draft(c.getString(2).orEmpty(), ContentUris.withAppendedId(base, c.getLong(0)), ChatApp.entries.find { path.contains(it.folder, ignoreCase = true) })
+                    }.count++
                 }
             }
         }
-        drafts.map { (id, d) -> Album(id, d.title, d.count, d.cover) }.sortedByDescending { it.count }
+        drafts.map { (id, d) -> Album(id, d.title, d.count, d.cover, d.chat) }.sortedByDescending { it.count }
     }
 
     private companion object {

@@ -16,7 +16,7 @@ interface MediaGridProps {
   onItemLongPressStart?: (item: MediaItem) => void;
   onItemLongPressEnd?: () => void;
   expectedCount?: number;
-  /** Read by screen readers on each item (e.g. "Tap to swap, hold to preview"). */
+  /** Read by screen readers on each item (e.g. "View larger"). */
   itemAccessibilityHint?: string;
 }
 

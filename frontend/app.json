@@ -47,7 +47,7 @@
       [
         "expo-media-library",
         {
-          "photosPermission": "Media Roulette picks random photos and videos from your library for the game. You can review and swap them before anything is shared.",
+          "photosPermission": "Media Roulette picks random photos and videos from your library for the game. They are only shared with the players of your game, and you can exclude albums in the settings.",
           "savePhotosPermission": false,
           "isAccessMediaLocationEnabled": false,
           "granularPermissions": [

@@ -4,10 +4,10 @@ A free, open-source party game: everyone's phone picks random photos and videos 
 
 ## How to play
 
-Everyone joins with the 6-digit PIN, the QR code, or an invite link shared from the lobby. Each phone picks random media; you can swap anything you'd rather not share, and hold your own photo during a round to hide it. Then guess whose photo is on screen: a correct answer is worth 500 points plus up to 500 for speed, with a bonus for streaks.
+Everyone joins with the 6-digit PIN, the QR code, or an invite link shared from the lobby. Each phone picks random media; you can draw them all again, and hold your own photo during a round to hide it. Then guess whose photo is on screen: a correct answer is worth 500 points plus up to 500 for speed, with a bonus for streaks. WhatsApp and Telegram folders are left out unless allowed in the settings.
 
 - **Photos, Videos, Mix:** what gets picked from each library.
-- **Blind Mode:** the media is picked for you, with a 10-second window to remove anything.
+- **Blind Mode:** the media is picked for you and never shown before the game: a surprise for everyone.
 - **Time Machine:** also guess the year the photo was taken (up to 300 bonus points).
 - **Slow Reveal:** every photo starts pixelated and sharpens as time runs out.
 - **Caption:** no guessing. Everyone writes a caption for each photo, then votes for the best one without seeing who wrote it (100 points per vote).

@@ -1,5 +1,7 @@
 package com.yohann69.mediaroulette.ui.screens
 
+import com.yohann69.mediaroulette.data.ChatApp
+import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,6 +94,12 @@ fun AlbumsScreen(onBack: () -> Unit) {
         denied = !gate.allowed()
         if (!denied) albums = app.library.albums()
     }
+    var chats by remember { mutableStateOf(app.prefs.allowedChats) }
+    fun allow(chat: ChatApp, on: Boolean) {
+        chats = if (on) chats + chat else chats - chat
+        app.prefs.allowedChats = chats
+        app.library.invalidate()
+    }
     fun save(next: Set<String>) { excluded = next; app.prefs.excludedAlbums = next }
 
     Page(stringResource(R.string.albums_title), onBack) {
@@ -104,10 +112,22 @@ fun AlbumsScreen(onBack: () -> Unit) {
             }
             all == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator(Modifier.size(96.dp)) }
             else -> {
-                val visible = all.filter { query.isBlank() || it.title.contains(query.trim(), ignoreCase = true) }
+                // A chat app that is off hides its albums: one switch is enough.
+                val visible = all.filter { it.chat == null || it.chat in chats }.filter { query.isBlank() || it.title.contains(query.trim(), ignoreCase = true) }
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp, 8.dp, 20.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    itemsIndexed(ChatApp.entries, key = { _, c -> c.name }) { i, chat ->
+                        val used = chat in chats
+                        SegmentedListItem(
+                            checked = used,
+                            onCheckedChange = { allow(chat, it) },
+                            shapes = ListItemDefaults.segmentedShapes(i, ChatApp.entries.size),
+                            leadingContent = { Icon(Icons.AutoMirrored.Rounded.Chat, null, tint = MaterialTheme.colorScheme.primary) },
+                            trailingContent = { Switch(used, null, thumbContent = if (used) ({ Icon(Icons.Rounded.Check, null, Modifier.size(16.dp)) }) else null) },
+                            supportingContent = { Text(stringResource(if (used) R.string.albums_chat_folders_used else R.string.albums_chat_folders_excluded)) },
+                        ) { Text(chat.name, style = MaterialTheme.typography.titleMediumEmphasized) }
+                    }
                     item {
-                        Column(Modifier.padding(bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.padding(top = 24.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
                             Text(stringResource(R.string.albums_explanation), style = MaterialTheme.typography.bodyLarge)
                             if (all.size > 10) TextField(
                                 query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.albums_search)) },

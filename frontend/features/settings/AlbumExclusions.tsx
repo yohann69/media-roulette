@@ -6,7 +6,7 @@ import { Album, AssetField, Query, getPermissionsAsync, requestPermissionsAsync 
 import { ArrowLeft, ImageOff, Search } from "lucide-react-native";
 import { Button } from "../../components/atoms/Button";
 import { useTranslation } from "../../hooks/useTranslation";
-import { loadExcludedAlbums, saveExcludedAlbums } from "../../utils/excludedAlbums";
+import { CHAT_APPS, type ChatApp, chatOf, loadAllowedChats, loadExcludedAlbums, saveAllowedChats, saveExcludedAlbums } from "../../utils/excludedAlbums";
 import { processInBatches } from "../../utils/parallelProcessing";
 
 interface AlbumRow {
@@ -40,7 +40,18 @@ export function AlbumExclusions({ onBack }: { onBack: () => void }) {
   const [albums, setAlbums] = useState<AlbumRow[] | null>(null);
   const [details, setDetails] = useState<Record<string, AlbumDetails>>({});
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
+  const [chats, setChats] = useState<Set<ChatApp>>(new Set());
   const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    loadAllowedChats().then(setChats);
+  }, []);
+  const toggleChat = (chat: ChatApp) => {
+    const next = new Set(chats);
+    if (!next.delete(chat)) next.add(chat);
+    setChats(next);
+    saveAllowedChats(next);
+  };
 
   // ── Exclusions: saved shortly after the last change, and when leaving ──
   const excludedRef = useRef(excluded);
@@ -119,10 +130,19 @@ export function AlbumExclusions({ onBack }: { onBack: () => void }) {
     loadAlbums();
   }, [loadAlbums]);
 
+  // A chat app that is off hides its albums: one switch is enough.
+  const usable = useMemo(
+    () =>
+      (albums ?? []).filter((a) => {
+        const chat = chatOf(a.title);
+        return !chat || chats.has(chat);
+      }),
+    [albums, chats]
+  );
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (albums ?? []).filter((a) => !q || a.title.toLowerCase().includes(q));
-  }, [albums, query]);
+    return usable.filter((a) => !q || a.title.toLowerCase().includes(q));
+  }, [usable, query]);
 
   const toggle = useCallback(
     (id: string) => {
@@ -141,7 +161,7 @@ export function AlbumExclusions({ onBack }: { onBack: () => void }) {
     updateExcluded(next);
   };
 
-  const excludedCount = (albums ?? []).filter((a) => excluded.has(a.id)).length;
+  const excludedCount = usable.filter((a) => excluded.has(a.id)).length;
 
   const firstSystemIndex = visible.findIndex((a) => a.system);
 
@@ -158,6 +178,34 @@ export function AlbumExclusions({ onBack }: { onBack: () => void }) {
           <ArrowLeft size={20} color="#ffffff" />
         </Pressable>
         <Text className="text-white text-2xl font-bold flex-1">{t("albums.title")}</Text>
+      </View>
+      <View className="bg-gray-900 rounded-2xl mb-4">
+        {CHAT_APPS.map((chat) => {
+          const used = chats.has(chat);
+          return (
+            <Pressable
+              key={chat}
+              onPress={() => toggleChat(chat)}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: used }}
+              accessibilityLabel={chat}
+              className="flex-row items-center px-4 py-3"
+            >
+              <View className="flex-1 mr-3">
+                <Text className="text-white text-base font-medium">{chat}</Text>
+                <Text className="text-gray-400 text-xs mt-0.5">
+                  {t(used ? "albums.chatFoldersUsed" : "albums.chatFoldersExcluded")}
+                </Text>
+              </View>
+              <Switch
+                value={used}
+                onValueChange={() => toggleChat(chat)}
+                trackColor={{ true: "#f97316", false: "#374151" }}
+                ios_backgroundColor="#374151"
+              />
+            </Pressable>
+          );
+        })}
       </View>
       <Text className="text-gray-400 text-sm mb-4">{t("albums.explanation")}</Text>
     </View>
@@ -195,7 +243,7 @@ export function AlbumExclusions({ onBack }: { onBack: () => void }) {
         <Text className="text-white text-base font-semibold mb-3" accessibilityLiveRegion="polite">
           {excludedCount === 0
             ? t("albums.allUsed")
-            : t("albums.summary", { excluded: excludedCount, total: albums.length })}
+            : t("albums.summary", { excluded: excludedCount, total: usable.length })}
         </Text>
         <View className="flex-row items-center bg-gray-900 border border-gray-800 rounded-xl px-3 mb-3">
           <Search size={18} color="#9ca3af" />

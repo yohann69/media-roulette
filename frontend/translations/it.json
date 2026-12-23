@@ -44,7 +44,6 @@
   },
   "selection": {
     "title": "I tuoi media casuali",
-    "description": "{count} elementi casuali dalla tua galleria. Tocca un elemento per sostituirlo, tieni premuto per l'anteprima, o tocca \"Rilancia\" per cambiarli tutti.",
     "loadingMedia": "Caricamento dei tuoi media...",
     "requestingPermission": "Richiesta autorizzazione...",
     "loadingNewItems": "Caricamento nuovi elementi...",
@@ -55,8 +54,8 @@
     "ready": "Pronto",
     "uploading": "Caricamento...",
     "blindModeMessage": "Modalità alla cieca: i tuoi media vengono scelti per te 🎲",
-    "trustCountdown": "Modalità alla cieca: tocca ciò che preferisci non condividere. Conferma tra {seconds} s",
-    "itemHint": "Tocca per sostituirlo, tieni premuto per l'anteprima"
+    "itemHint": "Ingrandisci",
+    "hideHint": "Durante la partita, tieni premuta una tua foto per nasconderla."
   },
   "lobby": {
     "title": "Sala d'attesa",
@@ -210,7 +209,7 @@
   "permissionInfo": {
     "title": "Come vengono usate le tue foto",
     "point1": "Il gioco sceglie foto e video a caso dalla tua galleria.",
-    "point2": "Li vedi prima e puoi sostituire quelli che preferisci non condividere.",
+    "point2": "Li vedi prima e puoi estrarli tutti di nuovo. In modalità cieca restano una sorpresa.",
     "point3": "Vengono condivisi solo quelli scelti per la partita, crittografati end-to-end.",
     "point4": "Tieni premuta una tua foto durante un round per nasconderla. Tutto viene eliminato dopo la partita.",
     "limitedAccess": "Hai dato accesso solo ad alcune foto. Scegline altre per giocare.",
@@ -263,6 +262,8 @@
     "useAll": "Usa tutti",
     "excludeAll": "Escludi tutti",
     "noResults": "Nessun album corrisponde alla ricerca.",
-    "systemAlbums": "Album di sistema"
+    "systemAlbums": "Album di sistema",
+    "chatFoldersExcluded": "Nessuna delle sue cartelle è usata",
+    "chatFoldersUsed": "Le sue cartelle possono essere usate"
   }
 }

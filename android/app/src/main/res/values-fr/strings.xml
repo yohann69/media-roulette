@@ -35,7 +35,6 @@
     <string name="join_error">Échec de la connexion. Veuillez vérifier le code PIN.</string>
     <string name="join_scan_qr">Scanner le QR code</string>
     <string name="selection_title">Vos médias aléatoires</string>
-    <string name="selection_description">%1$s éléments aléatoires de votre galerie. Touchez-en un pour le remplacer, maintenez pour l\'aperçu, ou appuyez sur \"Relancer\" pour tout changer.</string>
     <string name="selection_loading_media">Chargement de vos médias...</string>
     <string name="selection_requesting_permission">Demande d\'autorisation...</string>
     <string name="selection_loading_new_items">Chargement de nouveaux éléments...</string>
@@ -46,8 +45,8 @@
     <string name="selection_ready">Prêt</string>
     <string name="selection_uploading">Téléchargement...</string>
     <string name="selection_blind_mode_message">Mode aveugle : vos médias sont choisis pour vous 🎲</string>
-    <string name="selection_trust_countdown">Mode aveugle : touchez ce que vous préférez ne pas partager. Confirmé dans %1$s s</string>
-    <string name="selection_item_hint">Touchez pour remplacer, maintenez pour l\'aperçu</string>
+    <string name="selection_item_hint">Voir en grand</string>
+    <string name="selection_hide_hint">Pendant la partie, maintenez une photo à vous pour la cacher.</string>
     <string name="lobby_title">Salle d\'attente</string>
     <string name="lobby_players">Joueurs</string>
     <string name="lobby_start_game">Démarrer la partie</string>
@@ -171,7 +170,7 @@
     <string name="qr_scanner_scanned">Code QR scanné !</string>
     <string name="permission_info_title">Comment vos photos sont utilisées</string>
     <string name="permission_info_point1">Le jeu choisit des photos et vidéos au hasard dans votre galerie.</string>
-    <string name="permission_info_point2">Vous les voyez d\'abord et pouvez remplacer celles que vous ne voulez pas partager.</string>
+    <string name="permission_info_point2">Vous les voyez d\'abord et pouvez toutes les relancer. En mode aveugle, elles restent une surprise.</string>
     <string name="permission_info_point3">Seules celles choisies pour la partie sont partagées, chiffrées de bout en bout.</string>
     <string name="permission_info_point4">Maintenez votre propre photo pendant une manche pour la masquer. Tout est supprimé après la partie.</string>
     <string name="permission_info_limited_access">Vous n\'avez autorisé l\'accès qu\'à certaines photos. Choisissez-en plus pour jouer.</string>
@@ -212,6 +211,8 @@
     <string name="albums_exclude_all">Tout exclure</string>
     <string name="albums_no_results">Aucun album ne correspond à ta recherche.</string>
     <string name="albums_system_albums">Albums système</string>
+    <string name="albums_chat_folders_excluded">Aucun de ses dossiers n\'est utilisé</string>
+    <string name="albums_chat_folders_used">Ses dossiers peuvent être utilisés</string>
     <string name="hold_show_again">Maintenir pour remontrer</string>
     <string name="invite">Inviter</string>
     <string name="invite_text">Rejoins ma partie de Media Roulette ! PIN : %1$s\n%2$s</string>
@@ -222,7 +223,6 @@
     <string name="spin_wheel">Faire tourner la roue</string>
     <string name="waiting_players">En attente d\'autres joueurs…</string>
     <string name="seconds_short">%1$s s</string>
-    <string name="item_removed_hint">Touchez pour changer · Maintenez pour voir</string>
     <string name="mode_special">Modes spéciaux</string>
     <string name="awards">Récompenses</string>
     <string name="choose_mode">Mode de jeu</string>

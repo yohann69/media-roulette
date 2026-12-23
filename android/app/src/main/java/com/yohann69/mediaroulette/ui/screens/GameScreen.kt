@@ -153,7 +153,7 @@ private fun RevealView(state: GameState, round: Round) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Text(
-                stringResource(if (state.roundIsMine) R.string.own_media_hint else if (video) R.string.game_who_took_video else R.string.game_who_took_photo),
+                stringResource(if (video) R.string.game_who_took_video else R.string.game_who_took_photo),
                 Modifier.weight(1f), style = MaterialTheme.typography.titleLargeEmphasized,
             )
             Countdown(round)
@@ -161,6 +161,7 @@ private fun RevealView(state: GameState, round: Round) {
         GameMedia(
             state.roundFile, video,
             Modifier.weight(1f).fillMaxWidth().pointerInput(state.roundIsMine) {
+                // Nothing on screen says it's ours: we may well have forgotten, and we vote like everyone.
                 detectTapGestures(onLongPress = {
                     if (state.roundIsMine) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); game.hideMine() }
                 })
@@ -259,9 +260,9 @@ private fun ResultsView(state: GameState, result: RoundResult) {
     val mine = owner == state.myId
     val ownerName = state.nameOf(owner) ?: stringResource(R.string.game_owner)
     val me = result.results.find { it.playerId == state.myId }
-    val won = !mine && me?.isCorrect == true
+    val won = me?.isCorrect == true
 
-    LaunchedEffect(Unit) { if (!mine && me != null) haptics.performHapticFeedback(if (won) HapticFeedbackType.Confirm else HapticFeedbackType.Reject) }
+    LaunchedEffect(Unit) { if (me != null) haptics.performHapticFeedback(if (won) HapticFeedbackType.Confirm else HapticFeedbackType.Reject) }
     // First the answer alone, then the ranking. A tap skips ahead.
     var ranking by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(2600); ranking = true }
@@ -269,7 +270,7 @@ private fun ResultsView(state: GameState, result: RoundResult) {
     Box {
         AnimatedContent(ranking, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) }, label = "results") { shown ->
             if (shown) Ranking(state, result, mine, ownerName)
-            else Answer(state, owner, ownerName, result.actualYear, if (mine) null else me) { ranking = true }
+            else Answer(state, owner, ownerName, result.actualYear, me) { ranking = true }
         }
         if (won) Confetti(state.round?.number, count = 50)
     }

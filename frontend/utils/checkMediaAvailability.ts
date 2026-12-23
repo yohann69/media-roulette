@@ -1,5 +1,5 @@
 import { getPermissionsAsync, requestPermissionsAsync } from "expo-media-library";
-import { queryCandidates } from "./fetchRandomMedia";
+import { loadExcludedAssetIds, queryCandidates } from "./fetchRandomMedia";
 
 interface MediaAvailabilityResult {
   hasEnough: boolean;
@@ -36,12 +36,14 @@ export async function checkMediaAvailability(mode: Mode): Promise<MediaAvailabil
       if (permission.status !== "granted") return empty;
     }
 
-    // We don't need the library's full size, just enough usable items once
-    // screenshots are filtered out.
-    const CHECK_LIMIT = 500;
+    // Only what the game may really use counts. Without exclusions, a part of the library is enough to tell.
+    const excluded = await loadExcludedAssetIds();
+    const limit = excluded.size > 0 ? undefined : 500;
+    const usable = async (kind: "photo" | "video") =>
+      (await queryCandidates(kind, limit)).filter((item) => !excluded.has(item.id));
     const [photos, videos] = await Promise.all([
-      requiredPhotos > 0 ? queryCandidates("photo", CHECK_LIMIT) : Promise.resolve([]),
-      requiredVideos > 0 ? queryCandidates("video", CHECK_LIMIT) : Promise.resolve([]),
+      requiredPhotos > 0 ? usable("photo") : [],
+      requiredVideos > 0 ? usable("video") : [],
     ]);
 
     return {

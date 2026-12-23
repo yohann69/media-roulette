@@ -44,7 +44,6 @@
   },
   "selection": {
     "title": "Vos médias aléatoires",
-    "description": "{count} éléments aléatoires de votre galerie. Touchez-en un pour le remplacer, maintenez pour l'aperçu, ou appuyez sur \"Relancer\" pour tout changer.",
     "loadingMedia": "Chargement de vos médias...",
     "requestingPermission": "Demande d'autorisation...",
     "loadingNewItems": "Chargement de nouveaux éléments...",
@@ -55,8 +54,8 @@
     "ready": "Prêt",
     "uploading": "Téléchargement...",
     "blindModeMessage": "Mode aveugle : vos médias sont choisis pour vous 🎲",
-    "trustCountdown": "Mode aveugle : touchez ce que vous préférez ne pas partager. Confirmé dans {seconds} s",
-    "itemHint": "Touchez pour remplacer, maintenez pour l'aperçu"
+    "itemHint": "Voir en grand",
+    "hideHint": "Pendant la partie, maintenez une photo à vous pour la cacher."
   },
   "lobby": {
     "title": "Salle d'attente",
@@ -210,7 +209,7 @@
   "permissionInfo": {
     "title": "Comment vos photos sont utilisées",
     "point1": "Le jeu choisit des photos et vidéos au hasard dans votre galerie.",
-    "point2": "Vous les voyez d'abord et pouvez remplacer celles que vous ne voulez pas partager.",
+    "point2": "Vous les voyez d'abord et pouvez toutes les relancer. En mode aveugle, elles restent une surprise.",
     "point3": "Seules celles choisies pour la partie sont partagées, chiffrées de bout en bout.",
     "point4": "Maintenez votre propre photo pendant une manche pour la masquer. Tout est supprimé après la partie.",
     "limitedAccess": "Vous n'avez autorisé l'accès qu'à certaines photos. Choisissez-en plus pour jouer.",
@@ -263,6 +262,8 @@
     "useAll": "Tout utiliser",
     "excludeAll": "Tout exclure",
     "noResults": "Aucun album ne correspond à ta recherche.",
-    "systemAlbums": "Albums système"
+    "systemAlbums": "Albums système",
+    "chatFoldersExcluded": "Aucun de ses dossiers n'est utilisé",
+    "chatFoldersUsed": "Ses dossiers peuvent être utilisés"
   }
 }

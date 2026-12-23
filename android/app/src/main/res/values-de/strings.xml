@@ -35,7 +35,6 @@
     <string name="join_error">Beitritt fehlgeschlagen. Bitte überprüfen Sie die PIN.</string>
     <string name="join_scan_qr">QR-Code scannen</string>
     <string name="selection_title">Ihre zufälligen Medien</string>
-    <string name="selection_description">%1$s zufällige Elemente aus Ihrer Galerie. Tippen Sie auf eines, um es zu ersetzen, halten Sie es für eine Vorschau, oder tippen Sie auf \"Neu würfeln\" für komplett neue.</string>
     <string name="selection_loading_media">Ihre Medien werden geladen...</string>
     <string name="selection_requesting_permission">Berechtigung wird angefordert...</string>
     <string name="selection_loading_new_items">Neue Elemente werden geladen...</string>
@@ -46,8 +45,8 @@
     <string name="selection_ready">Bereit</string>
     <string name="selection_uploading">Wird hochgeladen...</string>
     <string name="selection_blind_mode_message">Blindmodus: Deine Medien werden für dich ausgewählt 🎲</string>
-    <string name="selection_trust_countdown">Blindmodus: Tippe auf alles, was du nicht teilen möchtest. Bestätigung in %1$s s</string>
-    <string name="selection_item_hint">Tippen zum Ersetzen, halten für eine Vorschau</string>
+    <string name="selection_item_hint">Größer ansehen</string>
+    <string name="selection_hide_hint">Halte im Spiel ein eigenes Foto gedrückt, um es auszublenden.</string>
     <string name="lobby_title">Spiel-Lobby</string>
     <string name="lobby_players">Spieler</string>
     <string name="lobby_start_game">Spiel starten</string>
@@ -171,7 +170,7 @@
     <string name="qr_scanner_scanned">QR-Code gescannt!</string>
     <string name="permission_info_title">So werden deine Fotos verwendet</string>
     <string name="permission_info_point1">Das Spiel wählt zufällige Fotos und Videos aus deiner Mediathek.</string>
-    <string name="permission_info_point2">Du siehst sie zuerst und kannst alles ersetzen, was du nicht teilen möchtest.</string>
+    <string name="permission_info_point2">Du siehst sie zuerst und kannst alle neu auslosen. Im Blindmodus bleiben sie eine Überraschung.</string>
     <string name="permission_info_point3">Nur die für das Spiel ausgewählten werden geteilt, Ende-zu-Ende-verschlüsselt.</string>
     <string name="permission_info_point4">Halte dein eigenes Foto während einer Runde gedrückt, um es auszublenden. Nach dem Spiel wird alles gelöscht.</string>
     <string name="permission_info_limited_access">Du hast nur Zugriff auf einige Fotos erlaubt. Wähle mehr aus, um zu spielen.</string>
@@ -212,6 +211,8 @@
     <string name="albums_exclude_all">Alle ausschließen</string>
     <string name="albums_no_results">Kein Album passt zu deiner Suche.</string>
     <string name="albums_system_albums">Systemalben</string>
+    <string name="albums_chat_folders_excluded">Keiner der Ordner wird verwendet</string>
+    <string name="albums_chat_folders_used">Die Ordner dürfen verwendet werden</string>
     <string name="hold_show_again">Halten zum Wiederzeigen</string>
     <string name="invite">Einladen</string>
     <string name="invite_text">Komm in mein Media-Roulette-Spiel! PIN: %1$s\n%2$s</string>
@@ -222,7 +223,6 @@
     <string name="spin_wheel">Rad drehen</string>
     <string name="waiting_players">Warten auf weitere Spieler…</string>
     <string name="seconds_short">%1$s s</string>
-    <string name="item_removed_hint">Tippen: tauschen · Halten: ansehen</string>
     <string name="mode_special">Spezialmodi</string>
     <string name="awards">Auszeichnungen</string>
     <string name="choose_mode">Spielmodus</string>

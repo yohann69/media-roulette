@@ -1,5 +1,7 @@
 package com.yohann69.mediaroulette.ui.screens
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableIntStateOf
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -77,10 +79,19 @@ fun LobbyScreen(state: GameState) {
     BackHandler { leaving = true }
 
     // Someone who joined only learns the mode here: without enough media, they can't play it.
-    LaunchedEffect(Unit) { if (state.me?.state == "selecting" && !gate.hasEnough(mode)) game.leave() }
-
+    val library = LocalApp.current.library
     val choosing = state.me?.state == "selecting" && state.preparing == null
-    AnimatedContent(choosing, label = "lobby") { select ->
+    var tries by remember { mutableIntStateOf(0) }
+    LaunchedEffect(choosing) {
+        if (!choosing) return@LaunchedEffect
+        if (tries == 0 && !gate.hasEnough(mode)) return@LaunchedEffect game.leave()
+        // Blind mode: drawn at random and never shown, so the photos are a surprise for everyone.
+        if (mode == GameMode.Blind) {
+            if (tries++ > 0) delay(2000)
+            game.confirmSelection(mode.needs.keys.flatMap { library.random(it, PER_KIND) })
+        }
+    }
+    AnimatedContent(choosing && mode != GameMode.Blind, label = "lobby") { select ->
         if (select) SelectionScreen(room.settings, onReady = game::confirmSelection) { leaving = true }
         else Waiting(state, onLeave = { leaving = true }, onKick = { kicking = it }) {
             if (room.players.sumOf { it.mediaCount } < room.settings.rounds) tooFew = true else game.start()
@@ -130,7 +141,7 @@ private fun Waiting(state: GameState, onLeave: () -> Unit, onKick: (RoomPlayer) 
                     SyncStage.WaitingForOthers -> R.string.lobby_waiting_for_others
                     SyncStage.Ready -> R.string.lobby_all_ready
                 }), state.syncProgress.takeIf { sync == SyncStage.Preparing })
-                state.preparing != null -> Status(stringResource(R.string.lobby_compressing_media), state.preparing)
+                state.preparing != null -> Status(stringResource(if (room.settings.blindMode) R.string.selection_blind_mode_message else R.string.lobby_compressing_media), state.preparing)
                 room.gameState == "syncing" -> Status(stringResource(R.string.lobby_preparing_game), null)
                 state.isHost && canStart -> BigButton(stringResource(R.string.lobby_start_game), onStart, Modifier.fillMaxWidth())
                 else -> Status(

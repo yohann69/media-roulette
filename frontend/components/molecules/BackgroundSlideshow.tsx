@@ -2,7 +2,7 @@ import { View, Animated, StyleSheet } from "react-native";
 import { useEffect, useRef, useState } from "react";
 import { Image } from "expo-image";
 import { getPermissionsAsync } from "expo-media-library";
-import { queryCandidates } from "../../utils/fetchRandomMedia";
+import { loadExcludedAssetIds, queryCandidates } from "../../utils/fetchRandomMedia";
 
 interface BackgroundSlideshowProps {
   imageCount?: number;
@@ -34,7 +34,8 @@ export function BackgroundSlideshow({
         const { status } = await getPermissionsAsync();
         if (status !== "granted") return;
 
-        const recent = await queryCandidates("photo", 300);
+        const [photos, excluded] = await Promise.all([queryCandidates("photo", 300), loadExcludedAssetIds()]);
+        const recent = photos.filter((photo) => !excluded.has(photo.id));
         const selected = [...recent]
           .sort(() => Math.random() - 0.5)
           .slice(0, imageCount)

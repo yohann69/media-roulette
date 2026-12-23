@@ -164,7 +164,7 @@ export function useGameScreenLogic(pin: string, _isHost: boolean) {
 
   useSocketEvent("round-result", (data: any) => {
     const mine = data.results?.find((r: any) => r.playerId === useSocket.getState().currentPlayerId);
-    if (mine && data.actualOwnerId !== mine.playerId) {
+    if (mine) {
       const feedback = mine.isCorrect
         ? Haptics.NotificationFeedbackType.Success
         : mine.tooSlow
