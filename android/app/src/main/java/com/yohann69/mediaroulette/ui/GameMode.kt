@@ -2,7 +2,7 @@ package com.yohann69.mediaroulette.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Grain
 import androidx.compose.material.icons.rounded.HourglassTop
@@ -30,8 +30,8 @@ enum class GameMode(
 ) {
     Photo(Color(0xFFF97316), Icons.Rounded.PhotoCamera, R.string.game_settings_photo, MaterialShapes.Cookie9Sided, -30f, mapOf(MediaKind.Photo to 10)),
     Video(Color(0xFFD946EF), Icons.Rounded.PlayArrow, R.string.game_settings_video, MaterialShapes.Clover4Leaf, -90f, mapOf(MediaKind.Video to 10)),
-    Mix(Color(0xFF3B82F6), Icons.Rounded.AutoAwesome, R.string.game_settings_mix, MaterialShapes.SoftBurst, -150f, mapOf(MediaKind.Photo to 20, MediaKind.Video to 20)),
-    Blind(Color(0xFFEF4444), Icons.Rounded.Casino, R.string.game_settings_blind, MaterialShapes.Cookie4Sided, -210f, mapOf(MediaKind.Photo to 10)),
+    Mix(Color(0xFF3B82F6), Icons.Rounded.Casino, R.string.game_settings_mix, MaterialShapes.SoftBurst, -150f, mapOf(MediaKind.Photo to 20, MediaKind.Video to 20)),
+    Blind(Color(0xFFEF4444), Icons.Rounded.VisibilityOff, R.string.game_settings_blind, MaterialShapes.Cookie4Sided, -210f, mapOf(MediaKind.Photo to 10)),
     TimeMachine(Color(0xFF14B8A6), Icons.Rounded.HourglassTop, R.string.game_settings_time_machine, MaterialShapes.Gem, -210f, mapOf(MediaKind.Photo to 10)),
     SlowReveal(Color(0xFF6366F1), Icons.Rounded.Grain, R.string.game_settings_slow_reveal, MaterialShapes.PixelCircle, -30f, mapOf(MediaKind.Photo to 10)),
     Caption(Color(0xFFEC4899), Icons.Rounded.RateReview, R.string.game_settings_caption_mode, MaterialShapes.Flower, -210f, mapOf(MediaKind.Photo to 10));

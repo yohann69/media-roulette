@@ -12,8 +12,9 @@ Writes, next to this file:
 plus the Android vector drawables (android/app/src/main/res/drawable/) and the layers
 of the iOS app's animated wheel (frontend/components/molecules/logoLayers.ts).
 """
-from math import cos, sin, pi, radians, asin, degrees
+from math import cos, sin, pi, radians, asin, degrees, hypot
 from pathlib import Path
+from random import Random
 
 HERE = Path(__file__).parent
 DRAWABLE = HERE.parent.parent / "android/app/src/main/res/drawable"
@@ -21,13 +22,13 @@ IOS_LAYERS = HERE.parent.parent / "frontend/components/molecules/logoLayers.ts"
 
 C = 256.0
 SEGMENTS = 6
-R_IN, R_OUT = 92.0, 190.0   # wedges, before their rounded border
-GAP = 13.0                  # straight gap between two wedges
-ROUND = 17.0                # corner radius of the wedges
+R_IN, R_OUT = 90.0, 200.0   # wedges, before their rounded border
+GAP = 11.0                  # straight gap between two wedges
+ROUND = 15.0                # corner radius of the wedges
 
-# (light, dark) for each wedge pair: photo, video, mix
-HUES = [("#FFC53D", "#FF6B1A"), ("#FF5FA8", "#8B2BFF"), ("#3DDCFF", "#1F5BFF")]
-INK_TOP, INK_BOTTOM = "#3B2A8F", "#150B3D"
+# Flat colours. (colour, its grain) for each wedge pair: photo, video, mix
+HUES = [("#FF9A1F", "#E9780A"), ("#F2456F", "#CC2653"), ("#2E7CF0", "#1B5CC9")]
+INK, OFF = "#1D1A33", "#FFF8EC"
 
 
 def pt(r, deg, cx=C, cy=C):
@@ -37,17 +38,6 @@ def pt(r, deg, cx=C, cy=C):
 
 def f(*v):
     return " ".join(f"{x:.2f}".rstrip("0").rstrip(".") for x in v)
-
-
-def cookie(r, lobes=12, depth=0.055, cx=C, cy=C):
-    """Soft scalloped disc: the Material "cookie" silhouette of the wheel."""
-    n = lobes * 2
-    pts = [pt(r * (1 if i % 2 == 0 else 1 - depth * 2), 360 / n * i, cx, cy) for i in range(n)]
-    mids = [((pts[i][0] + pts[(i + 1) % n][0]) / 2, (pts[i][1] + pts[(i + 1) % n][1]) / 2) for i in range(n)]
-    d = f"M{f(*mids[-1])}"
-    for i in range(n):
-        d += f"Q{f(*pts[i])} {f(*mids[i])}"
-    return d + "Z"
 
 
 def wedge(i, r_in=R_IN, r_out=R_OUT, inset=ROUND, gap=GAP):
@@ -64,35 +54,61 @@ def circle(cx, cy, r):
     return f"M{f(cx - r, cy)}A{f(r, r)} 0 1 1 {f(cx + r, cy)}A{f(r, r)} 0 1 1 {f(cx - r, cy)}Z"
 
 
-def rrect(x, y, w, h, r):
-    return (f"M{f(x + r, y)}H{f(x + w - r)}A{f(r, r)} 0 0 1 {f(x + w, y + r)}V{f(y + h - r)}"
-            f"A{f(r, r)} 0 0 1 {f(x + w - r, y + h)}H{f(x + r)}A{f(r, r)} 0 0 1 {f(x, y + h - r)}V{f(y + r)}"
-            f"A{f(r, r)} 0 0 1 {f(x + r, y)}Z")
+def poly(points, cx, cy, deg):
+    """Closed outline through points drawn around (0, 0), turned and moved to (cx, cy)."""
+    a = radians(deg)
+    return "M" + "L".join(f(cx + x * cos(a) - y * sin(a), cy + x * sin(a) + y * cos(a)) for x, y in points) + "Z"
 
 
-def icon(kind, cx, cy):
-    """White glyphs, about 46 units wide, holes cut with even-odd."""
+def box(x, y, w, h, r, n=7):
+    """Points of a rounded rectangle, so that it can be turned."""
+    out = []
+    for cx, cy, a0 in ((x + w - r, y + r, -90), (x + w - r, y + h - r, 0), (x + r, y + h - r, 90), (x + r, y + r, 180)):
+        out += [(cx + r * cos(radians(a0 + 90 * i / n)), cy + r * sin(radians(a0 + 90 * i / n))) for i in range(n + 1)]
+    return out
+
+
+def icon(kind, mid, add, colour):
+    """Every icon stands on the wheel's centre, as if it were pulled by it: upright once under the pointer."""
+    cx, cy = pt(136, mid)  # Low enough to stay clear of the pointer.
+    at = lambda x, y: (cx + x * cos(radians(mid)) - y * sin(radians(mid)), cy + x * sin(radians(mid)) + y * cos(radians(mid)))
     if kind == "photo":
-        return (rrect(cx - 24, cy - 14, 48, 34, 10) + rrect(cx - 10, cy - 21, 20, 14, 6) + "", circle(cx, cy + 3, 9.5))
-    if kind == "video":
-        x, y = cx - 13, cy
-        return (f"M{f(x, y - 17)}Q{f(x, y - 24)} {f(x + 6, y - 20.5)}L{f(x + 31, y - 4)}Q{f(x + 36, y)} {f(x + 31, y + 4)}"
-                f"L{f(x + 6, y + 20.5)}Q{f(x, y + 24)} {f(x, y + 17)}Z", "")
-    # mix: a four-point sparkle
-    s, k = 25, 5
-    return (f"M{f(cx, cy - s)}Q{f(cx + k, cy - k)} {f(cx + s, cy)}Q{f(cx + k, cy + k)} {f(cx, cy + s)}"
-            f"Q{f(cx - k, cy + k)} {f(cx - s, cy)}Q{f(cx - k, cy - k)} {f(cx, cy - s)}Z", "")
+        add(poly(box(-26, -15, 52, 37, 10), cx, cy, mid) + poly(box(-11, -23, 22, 16, 6), cx, cy, mid), fill=OFF)
+        add(circle(*at(0, 3.5), 10.5), fill=colour)
+        add(circle(*at(0, 3.5), 4.6), fill=OFF)
+    elif kind == "video":
+        add(poly([(-12, -17), (17, 0), (-12, 17)], cx, cy, mid), fill=OFF, stroke=OFF, width=11)
+    else:
+        add(poly(box(-23, -23, 46, 46, 12), cx, cy, mid), fill=OFF)
+        add("".join(circle(*at(x, y), 4.4) for x, y in ((-10.5, -10.5), (10.5, -10.5), (0, 0), (-10.5, 10.5), (10.5, 10.5))), fill=colour)
 
 
-QUESTION = "M231 238C231 221 242 211 257 211C273 211 284 221 284 235C284 254 258 254 258 274"
-DOT = circle(258, 300, 9.2)
+def grain(mid, seed, tries=2600):
+    """Fine grain in a darker tone of the wedge, gathered towards the bottom right like a soft shadow."""
+    rnd, dots = Random(seed), []
+    ri, ro = R_IN + 1.5, R_OUT - 1.5
+    ox, oy = pt(150, mid)
+    for _ in range(tries):
+        turn = rnd.uniform(-30, 30)
+        r = (ri * ri + (ro * ro - ri * ri) * rnd.random()) ** 0.5
+        x, y = pt(r, mid + turn)
+        shade = 0.32 + 0.5 * ((x - ox) * 0.5 + (y - oy) * 0.86) / 70
+        if rnd.random() > max(0, shade) ** 1.7:
+            continue
+        # Stay inside the wedge and its rounded corners.
+        side, edge = r * sin(radians(30 - abs(turn))) - GAP / 2, min(r - R_IN, R_OUT - r)
+        if side < 1.5 or (side < ROUND and edge < ROUND and hypot(ROUND - side, ROUND - edge) > ROUND - 1.5):
+            continue
+        size, at = rnd.uniform(0.6, 1.35), rnd.uniform(0, 6.28)
+        q = [(size * cos(at + 1.2566 * i), size * sin(at + 1.2566 * i)) for i in range(5)]
+        dots.append(f"M{x + q[0][0]:.1f} {y + q[0][1]:.1f}l" + " ".join(f"{b[0] - a[0]:.1f} {b[1] - a[1]:.1f}" for a, b in zip(q, q[1:])) + "z")
+    # Android refuses very long paths.
+    return ["".join(dots[i:i + 500]) for i in range(0, len(dots), 500)]
 
 
-def pointer(top=16.0, w=30.0, tip=82.0):
-    """Rounded marker pointing into the wheel."""
-    return (f"M{f(C - w, top + 22)}Q{f(C - w, top)} {f(C - w + 22, top)}H{f(C + w - 22)}Q{f(C + w, top)} {f(C + w, top + 22)}"
-            f"Q{f(C + w, top + 32)} {f(C + w - 7, top + 42)}L{f(C + 11, tip - 8)}Q{f(C, tip + 7)} {f(C - 11, tip - 8)}"
-            f"L{f(C - w + 7, top + 42)}Q{f(C - w, top + 32)} {f(C - w, top + 22)}Z")
+QUESTION = "M229 237C229 217 241 206 257 206C274 206 286 217 286 233C286 253 258 254 258 275"
+DOT = circle(258, 302, 10.8)
+POINTER = "M230 34Q230 18 246 18H266Q282 18 282 34Q282 44 277 54L263 80Q256 91 249 80L235 54Q230 44 230 34Z"
 
 
 # ── Layers: a neutral list both writers understand ─────────────────────────
@@ -106,47 +122,24 @@ def layers(*parts):
         dict(d=d, fill=fill, stroke=stroke, width=width, alpha=alpha, evenodd=evenodd))
 
     if want("wheel"):
-        # Wheel body: depth comes from two offset cookies and a lit rim.
-        add(cookie(232, cy=C + 9), fill="#0C0527", alpha=0.55)
-        add(cookie(232), fill=("lin", 256, 24, 256, 488, [(0, "#6A4DFF"), (0.45, INK_TOP), (1, INK_BOTTOM)]))
-        add(cookie(220), fill=("lin", 256, 36, 256, 476, [(0, "#2A1A73"), (1, "#0F0730")]))
-
+        add(circle(C, C, 222), fill=INK)
         for i in range(SEGMENTS):
             d, mid = wedge(i)
-            light, dark = HUES[i % 3]
-            a, b = pt(R_OUT, mid), pt(R_IN, mid)
-            paint = ("lin", *a, *b, [(0, light), (1, dark)])
-            add(d, fill=paint, stroke=paint, width=ROUND * 2)
-            # Gloss: a soft light along the outer edge of each wedge.
-            half = 180 / SEGMENTS - 9.5
-            r = R_OUT - 11
-            p, q = pt(r, mid - half), pt(r, mid + half)
-            add(f"M{f(*p)}A{f(r, r)} 0 0 1 {f(*q)}", stroke="#FFFFFF", width=6, alpha=0.38)
-
-        for i in range(SEGMENTS):
-            _, mid = wedge(i)
-            x, y = pt((R_IN + R_OUT) / 2 + 3, mid)
-            body, hole = icon(["photo", "video", "mix"][i % 3], x, y)
-            add(body, fill="#FFFFFF")
-            if hole:
-                add(hole, fill=HUES[i % 3][1])
-                add(circle(x, y + 3, 4), fill="#FFFFFF")
+            colour, shade = HUES[i % 3]
+            add(d, fill=colour, stroke=colour, width=ROUND * 2)
+            for dots in grain(mid, i + 5):
+                add(dots, fill=shade)
+            icon(["photo", "video", "mix"][i % 3], mid, add, colour)
 
     if want("hub"):
-        # Hub: a camera lens with the question at its heart.
-        add(circle(C, C + 5, 80), fill="#0C0527", alpha=0.5)
-        add(circle(C, C, 79), fill=("lin", 256, 177, 256, 335, [(0, "#FFFFFF"), (1, "#D9D0FF")]))
-        add(circle(C, C, 66), fill=("rad", 240, 226, 104, [(0, "#7C5CFF"), (0.55, "#3B1FA8"), (1, "#150B3D")]))
-        add(circle(C, C, 60), stroke=("lin", 256, 196, 256, 316, [(0, "#8FE9FF"), (0.6, "#4A2BD8"), (1, "#FF5FA8")]), width=3.5, alpha=0.85)
-        add(QUESTION, stroke="#FFFFFF", width=17)
-        add(DOT, fill="#FFFFFF")
-        add("M211 246A46 46 0 0 1 229 216", stroke="#FFFFFF", width=7, alpha=0.55)
+        add(circle(C, C, 76), fill=OFF)
+        add(QUESTION, stroke=INK, width=19)
+        add(DOT, fill=INK)
 
     if want("pointer"):
-        add(pointer(top=21, tip=87), fill="#0C0527", alpha=0.45)
-        add(pointer(), fill=INK_TOP, stroke=INK_TOP, width=9)  # Keeps the white pointer visible on white.
-        add(pointer(), fill=("lin", 256, 16, 256, 86, [(0, "#FFFFFF"), (1, "#E3DBFF")]))
-        add(circle(C, 50, 11), fill=("lin", 256, 39, 256, 61, [(0, HUES[0][0]), (1, HUES[0][1])]))
+        add(POINTER, fill=INK, stroke=INK, width=13)
+        add(POINTER, fill=OFF)
+        add(circle(C, 41, 7.5), fill=HUES[1][0])
     return out
 
 
@@ -230,7 +223,7 @@ def vector(items, scale=1.0, size=108):
             + "\n".join(paths) + "\n</group>\n</vector>\n")
 
 
-BACKGROUND = ("rad", 256, 180, 400, [(0, "#FFF1DE"), (0.55, "#FFD9C2"), (1, "#F3B8E6")])
+BACKGROUND = "#FFC94D"
 
 if __name__ == "__main__":
     (HERE / "logo.svg").write_text(svg(layers()))
