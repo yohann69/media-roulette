@@ -126,7 +126,12 @@
     "shareRecap": "Compartir",
     "whenWasItTaken": "¿Cuándo se tomó?",
     "slowReveal": "🔍 Revelación lenta: se va aclarando…",
-    "joinRematch": "Unirse a la revancha de {name}"
+    "joinRematch": "Unirse a la revancha de {name}",
+    "confirmDate": "Confirmar",
+    "day": "Día",
+    "month": "Mes",
+    "year": "Año",
+    "hour": "Hora"
   },
   "result": {
     "greatGuess": "🎉 ¡Buen intento!",
@@ -156,7 +161,7 @@
     "waitingForOwner": "Esperando a {ownerName} para continuar",
     "correctAnswer": "La respuesta correcta era:",
     "yearGuess": "📅 {year} (+{points})",
-    "noYearGuess": "📅 Sin año elegido"
+    "noYearGuess": "📅 Sin fecha elegida"
   },
   "stats": {
     "longestStreak": "Racha más larga",
@@ -171,7 +176,8 @@
     "roundNumber": "Ronda {round}",
     "seriesTitle": "Serie",
     "seriesSubtitle": "Tras {count} partidas en esta sala",
-    "bestCaption": "Mejor pie de foto"
+    "bestCaption": "Mejor pie de foto",
+    "closestDate": "La mejor memoria"
   },
   "warning": {
     "waitForPlayers": "Esperar jugadores",

@@ -109,6 +109,11 @@
     <string name="game_when_was_it_taken">Quando foi tirada?</string>
     <string name="game_slow_reveal">Revelação lenta: vai ficando nítida…</string>
     <string name="game_join_rematch">Entrar na revanche de %1$s</string>
+    <string name="game_confirm_date">Confirmar</string>
+    <string name="game_day">Dia</string>
+    <string name="game_month">Mês</string>
+    <string name="game_year">Ano</string>
+    <string name="game_hour">Hora</string>
     <string name="result_great_guess">Ótimo palpite!</string>
     <string name="result_better_luck">Melhor sorte na próxima!</string>
     <string name="result_times_up">Tempo esgotado!</string>
@@ -134,7 +139,7 @@
     <string name="leaderboard_waiting_for_owner">Aguardando %1$s para continuar</string>
     <string name="leaderboard_correct_answer">A resposta correta era:</string>
     <string name="leaderboard_year_guess">%1$s (+%2$s)</string>
-    <string name="leaderboard_no_year_guess">Nenhum ano escolhido</string>
+    <string name="leaderboard_no_year_guess">Nenhuma data escolhida</string>
     <string name="stats_longest_streak">Sequência mais longa</string>
     <string name="stats_fastest_answer">Resposta mais rápida</string>
     <string name="stats_average_time">Tempo de resposta médio</string>
@@ -148,6 +153,7 @@
     <string name="stats_series_title">Série</string>
     <string name="stats_series_subtitle">Depois de %1$s partidas nesta sala</string>
     <string name="stats_best_caption">Melhor legenda</string>
+    <string name="stats_closest_date">A melhor memória</string>
     <string name="warning_wait_for_players">Aguardar jogadores</string>
     <string name="warning_proceed">Continuar (O número de rodadas será reduzido)</string>
     <string name="warning_insufficient_media">Mídias insuficientes</string>

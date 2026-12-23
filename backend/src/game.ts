@@ -27,14 +27,45 @@ export function streakMultiplier(streak: number): number {
   return 1 + Math.min(0.5, Math.max(0, streak - 1) * 0.1);
 }
 
+/** A moment as Time Machine knows it: a local date and hour ("2024-06-09T18"), or only a year. */
+export type Moment = { takenAt?: string; year?: number };
+
+const dayNumber = (takenAt: string) => Date.parse(`${takenAt.slice(0, 10)}T00:00:00Z`) / 86_400_000;
+const yearOf = (m: Moment) => (m.takenAt ? Number(m.takenAt.slice(0, 4)) : m.year);
+
+/** Days between two moments. With only a year on one side, a typical distance for that many years. */
+export function daysApart(a: Moment, b: Moment): number | null {
+  if (a.takenAt && b.takenAt) return Math.abs(dayNumber(a.takenAt) - dayNumber(b.takenAt));
+  const [ya, yb] = [yearOf(a), yearOf(b)];
+  if (ya === undefined || yb === undefined) return null;
+  return ya === yb ? 90 : Math.abs(ya - yb) * 365;
+}
+
 /**
- * Time Machine bonus for guessing the year the media was taken: full points for
- * the exact year, fewer the further off. Independent of answer speed.
+ * Time Machine points: 1000 for the exact day, then fewer the further off, quickly at first
+ * (a week: ~750, a month: ~580, a year: ~280) and nothing from ten years. The right time of day
+ * adds up to 200. Answer speed doesn't count: the dials take time to set.
  */
-export function yearBonus(guess: number | undefined, actual: number | undefined): number {
-  if (guess === undefined || actual === undefined) return 0;
-  const off = Math.abs(guess - actual);
-  return [300, 200, 100, 50][off] ?? 0;
+export function datePoints(guess: Moment, actual: Moment): number {
+  const days = daysApart(guess, actual);
+  if (days === null) return 0;
+  const date = 1000 * Math.max(0, 1 - Math.log(1 + days) / Math.log(1 + 3650));
+  return Math.round(date + hourBonus(guess.takenAt, actual.takenAt));
+}
+
+function hourBonus(guess?: string, actual?: string): number {
+  if (!guess || !actual) return 0;
+  const off = Math.abs(Number(guess.slice(11)) - Number(actual.slice(11)));
+  // 23:00 and 01:00 are two hours apart.
+  return Math.max(0, 200 - 50 * Math.min(off, 24 - off));
+}
+
+/** Time Machine: a guess this close counts as a good answer (cheers, statistics). */
+export const CLOSE_DAYS = 31;
+
+/** Time Machine rounds ask when, not who. Media without any date falls back to a normal round. */
+export function isDateRound(room: Pick<Room, "settings" | "currentMedia">): boolean {
+  return room.settings.timeMachine && !!room.currentMedia && yearOf(room.currentMedia) !== undefined;
 }
 
 /** Slow Reveal mode: every photo starts pixelated and sharpens. Other modes never do. */
@@ -117,25 +148,30 @@ export function leaderboard(room: Room): LeaderboardEntry[] {
 export function scoreRound(room: Room): RoundResultPayload {
   const media = room.currentMedia!;
   const actualOwnerId = media.ownerId;
-  const actualYear = room.settings.timeMachine ? (media.year ?? null) : null;
+  const dateRound = isDateRound(room);
+  const daysOffByPlayer = new Map<string, number | null>();
 
   const results: RoundResult[] = room.players.map((player) => {
     const guess = room.guesses.get(player.id);
-    const guessedPlayerId = guess?.guessedPlayerId ?? null;
-    const yearGuess = actualYear !== null ? (guess?.year ?? null) : null;
-    const bonus = actualYear !== null ? yearBonus(guess?.year, actualYear) : 0;
+    const guessedDate = dateRound && (guess?.takenAt !== undefined || guess?.year !== undefined);
+    const guessedPlayerId = dateRound ? null : (guess?.guessedPlayerId ?? null);
+    const daysOff = guessedDate ? daysApart(guess!, media) : null;
 
-    const isCorrect = guessedPlayerId !== null && guessedPlayerId === actualOwnerId;
-    const streak = isCorrect ? (room.streaks.get(player.id) ?? 0) + 1 : 0;
-    const speedScore = isCorrect
-      ? Math.round(calculateScore(guess!.timeTaken, room.settings.timer * 1000) * streakMultiplier(streak))
-      : 0;
-    const roundScore = speedScore + bonus;
+    const isCorrect = dateRound
+      ? daysOff !== null && daysOff <= CLOSE_DAYS
+      : guessedPlayerId !== null && guessedPlayerId === actualOwnerId;
+    const streak = isCorrect && !dateRound ? (room.streaks.get(player.id) ?? 0) + 1 : 0;
+    const roundScore = dateRound
+      ? guessedDate ? datePoints(guess!, media) : 0
+      : isCorrect
+        ? Math.round(calculateScore(guess!.timeTaken, room.settings.timer * 1000) * streakMultiplier(streak))
+        : 0;
     const timeTaken = guessedPlayerId !== null ? guess!.timeTaken : null;
 
     room.streaks.set(player.id, streak);
     player.score += roundScore;
     room.roundScores.set(player.id, { roundScore, timeTaken });
+    daysOffByPlayer.set(player.id, daysOff);
 
     return {
       playerId: player.id,
@@ -145,10 +181,11 @@ export function scoreRound(room: Room): RoundResultPayload {
       roundScore,
       timeTaken,
       totalScore: player.score,
-      tooSlow: guessedPlayerId === null,
+      tooSlow: dateRound ? !guessedDate : guessedPlayerId === null,
       streak,
-      yearGuess,
-      yearBonus: bonus,
+      dateGuess: guessedDate ? (guess!.takenAt ?? null) : null,
+      yearGuess: guessedDate ? (yearOf(guess!) ?? null) : null,
+      yearBonus: dateRound ? roundScore : 0,
     };
   });
 
@@ -162,10 +199,17 @@ export function scoreRound(room: Room): RoundResultPayload {
       timeTaken,
       streak,
       guessed: guessedPlayerId !== null,
+      daysOff: daysOffByPlayer.get(playerId) ?? null,
     })),
   });
 
-  return { actualOwnerId, actualYear, results, leaderboard: leaderboard(room) };
+  return {
+    actualOwnerId,
+    actualTakenAt: dateRound ? (media.takenAt ?? null) : null,
+    actualYear: dateRound ? (yearOf(media) ?? null) : null,
+    results,
+    leaderboard: leaderboard(room),
+  };
 }
 
 export function calculateGameStats(room: Room): GameStats {
@@ -230,6 +274,11 @@ export function calculateGameStats(room: Room): GameStats {
   }
 
   for (const round of room.roundHistory) {
+    for (const r of round.results) {
+      if (r.daysOff !== null && (!stats.closestDate || r.daysOff < stats.closestDate.daysOff)) {
+        stats.closestDate = { playerName: r.playerName, daysOff: r.daysOff };
+      }
+    }
     const correct = round.results.filter((r) => r.isCorrect).length;
     if (correct < stats.hardestRound.correctCount) {
       stats.hardestRound = { round: round.round, correctCount: correct };

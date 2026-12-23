@@ -33,7 +33,7 @@ export interface GameSettings {
   mode: "Photo" | "Video" | "Mix";
   playVideoWithSound: boolean;
   blindMode: boolean;
-  /** Time Machine: players also guess the year the media was taken. */
+  /** Time Machine: everyone sees who took the media and guesses when. */
   timeMachine: boolean;
   /** Slow Reveal mode: every photo starts blurred and sharpens. */
   slowReveal: boolean;
@@ -86,7 +86,11 @@ export interface PoolItem {
   /** Opaque id chosen by the owner's phone. */
   id: string;
   mediaType: MediaType;
-  /** Year the media was taken (Time Machine). Only revealed with the round result. */
+  /**
+   * Time Machine: when the media was taken, only revealed with the round result.
+   * `takenAt` is the local date and hour ("2024-06-09T18"); older apps only send the year.
+   */
+  takenAt?: string;
   year?: number;
 }
 
@@ -98,10 +102,14 @@ export interface DeckItem extends PoolItem {
 }
 
 export interface Guess {
-  /** Null while only a year has been guessed (Time Machine). */
+  /** Null in Time Machine rounds, which are about when, not who. */
   guessedPlayerId: string | null;
   timeTaken: number;
+  /** Time Machine: the date and hour guessed (only a year from older apps). */
+  takenAt?: string;
   year?: number;
+  /** Time Machine: the player is done. Until then this is where their dials stand. */
+  final?: boolean;
 }
 
 /** A special rule applied to one round. */
@@ -117,7 +125,9 @@ export interface RoundResult {
   totalScore: number;
   tooSlow: boolean;
   streak: number;
-  /** Time Machine: the year guessed and the points it earned. */
+  /** Time Machine: the date and hour guessed. */
+  dateGuess: string | null;
+  /** The same for older apps: the year guessed and the points it earned. */
   yearGuess: number | null;
   yearBonus: number;
 }
@@ -132,7 +142,8 @@ export interface LeaderboardEntry {
 
 export interface RoundResultPayload {
   actualOwnerId: string;
-  /** Time Machine: the year the media was taken. */
+  /** Time Machine: when the media was taken. The year alone if that's all its owner's app sent. */
+  actualTakenAt: string | null;
   actualYear: number | null;
   results: RoundResult[];
   leaderboard: LeaderboardEntry[];
@@ -141,7 +152,7 @@ export interface RoundResultPayload {
 export interface RoundHistoryEntry {
   round: number;
   actualOwnerId: string;
-  results: Array<Pick<RoundResult, "playerId" | "playerName" | "isCorrect" | "timeTaken" | "streak"> & { guessed: boolean }>;
+  results: Array<Pick<RoundResult, "playerId" | "playerName" | "isCorrect" | "timeTaken" | "streak"> & { guessed: boolean; daysOff: number | null }>;
 }
 
 export interface Room {
@@ -191,6 +202,8 @@ export interface GameStats {
   hardestRound: { round: number | null; correctCount: number };
   /** The owner whose media fooled the most guesses. */
   masterOfDisguise: { playerName: string | null; fooled: number };
+  /** Time Machine: the closest guess of the game. */
+  closestDate?: { playerName: string; daysOff: number } | null;
   /** Caption mode: the most voted caption. */
   bestCaption?: { playerName: string; text: string; votes: number } | null;
 }

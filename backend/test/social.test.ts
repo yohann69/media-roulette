@@ -103,35 +103,75 @@ describe("rematch: each player decides", () => {
 });
 
 describe("Time Machine", () => {
-  it("keeps the year secret until the reveal, then scores how close each guess was", async () => {
+  it("shows who took it, keeps the date secret, and scores how close each guess was", async () => {
     const host = await env.create("Host", { rounds: 2, timer: 3, mode: "Photo", timeMachine: true });
     const p2 = await env.join(host.pin, "P2");
-    await env.setPool(host, 1, { years: [2019] });
-    await env.setPool(p2, 1, { years: [2019] });
+    await env.setPool(host, 1, { dates: ["2019-06-15T18"] });
+    await env.setPool(p2, 1, { dates: ["2019-06-15T18"] });
 
     const sync = waitFor<any>(p2.socket, "sync-media");
     const round = await env.startGame(host, [host, p2]);
     expect(JSON.stringify(await sync)).not.toContain("2019");
-    expect(round.yearRange).toEqual({ min: 2019, max: Math.max(2019, new Date().getFullYear()) });
-    expect(JSON.stringify(round)).not.toContain('"year"');
+    expect([host.playerId, p2.playerId]).toContain(round.dateGuess.ownerId);
+    expect(round.dateGuess).toMatchObject({ minYear: 2019, maxYear: Math.max(2019, new Date().getFullYear()) });
+    expect(JSON.stringify(round)).not.toContain("2019-06");
 
-    // A "who" guess alone doesn't end the round: the year is still missing.
+    // Turning the dials doesn't end the round, even once everyone has: only confirming does.
     const result = waitFor<any>(host.socket, "round-result");
-    host.socket.emit("submit-guess", { pin: host.pin, targetUser: host.playerId });
-    p2.socket.emit("submit-guess", { pin: p2.pin, targetUser: host.playerId });
+    host.socket.emit("submit-guess", { pin: host.pin, takenAt: "2021-01-01T12", final: false });
+    p2.socket.emit("submit-guess", { pin: p2.pin, takenAt: "2019-06-22T06", final: false });
     expect(await arrives(host.socket, "round-result", 300)).toBe(false);
-    host.socket.emit("submit-guess", { pin: host.pin, year: 2019 });
-    p2.socket.emit("submit-guess", { pin: p2.pin, year: 2021 });
+    host.socket.emit("submit-guess", { pin: host.pin, takenAt: "2019-06-15T18", final: true });
+    p2.socket.emit("submit-guess", { pin: p2.pin, takenAt: "2019-06-22T06", final: true });
 
     const data = await result;
-    expect(data.actualYear).toBe(2019);
-    const hostResult = data.results.find((r: any) => r.playerId === host.playerId);
-    const p2Result = data.results.find((r: any) => r.playerId === p2.playerId);
-    expect([hostResult.yearGuess, hostResult.yearBonus]).toEqual([2019, 300]);
-    expect([p2Result.yearGuess, p2Result.yearBonus]).toEqual([2021, 100]);
+    expect(data.actualTakenAt).toBe("2019-06-15T18");
+    const [mine, theirs] = [host, p2].map((p) => data.results.find((r: any) => r.playerId === p.playerId));
+    expect(mine).toMatchObject({ dateGuess: "2019-06-15T18", roundScore: 1200, isCorrect: true });
+    expect(theirs.dateGuess).toBe("2019-06-22T06");
+    expect(theirs.roundScore).toBeGreaterThan(600);
+    expect(theirs.roundScore).toBeLessThan(1000);
   });
 
-  it("ignores years outside Time Machine games", async () => {
+  it("counts the dials of players who ran out of time", async () => {
+    const host = await env.create("Host", { rounds: 1, timer: 3, mode: "Photo", timeMachine: true });
+    const p2 = await env.join(host.pin, "P2");
+    await env.setPool(host, 1, { dates: ["2019-06-15T18"] });
+    await env.setPool(p2, 1, { dates: ["2019-06-15T18"] });
+    await env.startGame(host, [host, p2]);
+    host.socket.emit("submit-guess", { pin: host.pin, takenAt: "2019-06-15T18", final: false });
+    const data = await waitFor<any>(host.socket, "round-result", 8000);
+    expect(data.results.map((r: any) => r.roundScore).sort((a: number, b: number) => a - b)).toEqual([0, 1200]);
+  }, 12_000);
+
+  it("still plays with older apps, which only know years", async () => {
+    const host = await env.create("Host", { rounds: 2, timer: 3, mode: "Photo", timeMachine: true });
+    const old = await env.join(host.pin, "Old");
+    await env.setPool(host, 1, { dates: ["2019-06-15T18"] });
+    await env.setPool(old, 1, { years: [2019] });
+    const round = await env.startGame(host, [host, old]);
+    expect(round.yearRange.min).toBe(2019);
+    const result = waitFor<any>(host.socket, "round-result");
+    old.socket.emit("submit-guess", { pin: old.pin, targetUser: host.playerId });
+    old.socket.emit("submit-guess", { pin: old.pin, year: 2019 });
+    host.socket.emit("submit-guess", { pin: host.pin, takenAt: "2019-06-01T12", final: true });
+    const data = await result;
+    expect(data.actualYear).toBe(2019);
+    const theirs = data.results.find((r: any) => r.playerId === old.playerId);
+    expect(theirs.yearGuess).toBe(2019);
+    expect(theirs.roundScore).toBeGreaterThan(0);
+  });
+
+  it("ignores dates that don't exist", async () => {
+    const host = await env.create("Host", { rounds: 1, timer: 3, timeMachine: true });
+    const p2 = await env.join(host.pin, "P2");
+    await env.setPool(host, 1, { dates: ["2019-02-31T18"] });
+    await env.setPool(p2, 1, { dates: ["2019-13-01T18"] });
+    const round = await env.startGame(host, [host, p2]);
+    expect(round.dateGuess).toBeNull();
+  });
+
+  it("ignores dates outside Time Machine games", async () => {
     const host = await env.create("Host", { rounds: 1, timer: 3 });
     const p2 = await env.join(host.pin, "P2");
     await env.setPool(host, 1, { years: [2019] });

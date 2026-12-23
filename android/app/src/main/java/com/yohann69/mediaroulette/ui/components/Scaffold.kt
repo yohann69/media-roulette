@@ -32,7 +32,7 @@ import com.yohann69.mediaroulette.R
 
 @Composable
 fun RoundIcon(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) =
-    IconButton(onClick, IconButtonDefaults.shapes(), modifier) { Icon(icon, label) }
+    IconButton(tap(onClick), IconButtonDefaults.shapes(), modifier) { Icon(icon, label) }
 
 /** A page over the game's background: title at the top, main action at the bottom. */
 @Composable

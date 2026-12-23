@@ -1,5 +1,7 @@
 package com.yohann69.mediaroulette.ui.screens
 
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.yohann69.mediaroulette.data.ChatApp
 import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.foundation.layout.Arrangement
@@ -72,7 +74,7 @@ fun SettingsScreen(onOpen: (Screen) -> Unit, onBack: () -> Unit) = Page(stringRe
 
 @Composable
 private fun Link(index: Int, count: Int, icon: ImageVector, title: String, onClick: () -> Unit) = SegmentedListItem(
-    onClick = onClick,
+    onClick = tap(onClick),
     shapes = ListItemDefaults.segmentedShapes(index, count),
     leadingContent = { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) },
     trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
@@ -95,7 +97,10 @@ fun AlbumsScreen(onBack: () -> Unit) {
         if (!denied) albums = app.library.albums()
     }
     var chats by remember { mutableStateOf(app.prefs.allowedChats) }
+    val haptics = LocalHapticFeedback.current
+    fun toggled(on: Boolean) = haptics.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
     fun allow(chat: ChatApp, on: Boolean) {
+        toggled(on)
         chats = if (on) chats + chat else chats - chat
         app.prefs.allowedChats = chats
         app.library.invalidate()
@@ -136,8 +141,8 @@ fun AlbumsScreen(onBack: () -> Unit) {
                             )
                             // Applies to the albums shown: all of them, or the search results.
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton({ save(excluded - visible.map { it.id }.toSet()) }, ButtonDefaults.shapes()) { Text(stringResource(R.string.albums_use_all)) }
-                                TextButton({ save(excluded + visible.map { it.id }) }, ButtonDefaults.shapes()) { Text(stringResource(R.string.albums_exclude_all)) }
+                                TextButton(tap { save(excluded - visible.map { it.id }.toSet()) }, ButtonDefaults.shapes()) { Text(stringResource(R.string.albums_use_all)) }
+                                TextButton(tap { save(excluded + visible.map { it.id }) }, ButtonDefaults.shapes()) { Text(stringResource(R.string.albums_exclude_all)) }
                             }
                             if (visible.isEmpty()) Text(stringResource(if (all.isEmpty()) R.string.settings_no_albums else R.string.albums_no_results))
                         }
@@ -146,7 +151,7 @@ fun AlbumsScreen(onBack: () -> Unit) {
                         val used = album.id !in excluded
                         SegmentedListItem(
                             checked = used,
-                            onCheckedChange = { on -> save(if (on) excluded - album.id else excluded + album.id) },
+                            onCheckedChange = { on -> toggled(on); save(if (on) excluded - album.id else excluded + album.id) },
                             shapes = ListItemDefaults.segmentedShapes(i, visible.size),
                             modifier = Modifier.animateItem(),
                             leadingContent = { AsyncImage(album.cover, null, Modifier.size(56.dp).clip(MaterialTheme.shapes.large), contentScale = ContentScale.Crop, alpha = if (used) 1f else 0.4f) },

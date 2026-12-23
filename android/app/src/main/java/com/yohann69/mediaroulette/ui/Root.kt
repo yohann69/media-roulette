@@ -31,6 +31,7 @@ import com.yohann69.mediaroulette.App
 import com.yohann69.mediaroulette.R
 import com.yohann69.mediaroulette.game.Lost
 import com.yohann69.mediaroulette.game.Phase
+import com.yohann69.mediaroulette.ui.components.GameHaptics
 import com.yohann69.mediaroulette.ui.components.InfoDialog
 import com.yohann69.mediaroulette.ui.screens.*
 import com.yohann69.mediaroulette.ui.theme.BrandSeed
@@ -78,6 +79,7 @@ fun Root(app: App, invite: String?, onInviteUsed: () -> Unit) {
 
     androidx.compose.runtime.CompositionLocalProvider(LocalApp provides app) {
         GameTheme(seed, dark) {
+            GameHaptics(state)
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
                 Box {
                     val spatial = MaterialTheme.motionScheme.slowSpatialSpec<Float>()

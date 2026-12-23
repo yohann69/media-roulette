@@ -8,7 +8,7 @@ Everyone joins with the 6-digit PIN, the QR code, or an invite link shared from 
 
 - **Photos, Videos, Mix:** what gets picked from each library.
 - **Blind Mode:** the media is picked for you and never shown before the game: a surprise for everyone.
-- **Time Machine:** also guess the year the photo was taken (up to 300 bonus points).
+- **Time Machine:** everyone sees who took the photo and guesses the date and hour. The closer, the more points (1000 for the exact day, up to 200 for the hour).
 - **Slow Reveal:** every photo starts pixelated and sharpens as time runs out.
 - **Caption:** no guessing. Everyone writes a caption for each photo, then votes for the best one without seeing who wrote it (100 points per vote).
 

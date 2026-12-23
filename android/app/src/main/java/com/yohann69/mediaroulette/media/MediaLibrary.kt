@@ -1,5 +1,8 @@
 package com.yohann69.mediaroulette.media
 
+import java.util.Locale
+import java.util.Date
+import java.text.SimpleDateFormat
 import android.Manifest
 import android.content.ContentResolver
 import android.content.ContentUris
@@ -28,6 +31,8 @@ data class LibraryItem(
     val durationMs: Long,
 ) {
     val year: Int? get() = if (takenAt <= 0) null else Calendar.getInstance().apply { timeInMillis = takenAt }.get(Calendar.YEAR)
+    /** Local date and hour, all that Time Machine ever shares: "2024-06-09T18". */
+    val moment: String? get() = if (takenAt <= 0) null else SimpleDateFormat("yyyy-MM-dd'T'HH", Locale.ROOT).format(Date(takenAt))
 }
 
 data class Album(val id: String, val title: String, val count: Int, val cover: Uri, val chat: ChatApp?)
@@ -81,6 +86,7 @@ class MediaLibrary(private val context: Context, private val prefs: Prefs) {
             MediaStore.MediaColumns._ID, MediaStore.MediaColumns.BUCKET_ID, MediaStore.MediaColumns.DATE_TAKEN,
             MediaStore.MediaColumns.DATE_ADDED, MediaStore.MediaColumns.WIDTH, MediaStore.MediaColumns.HEIGHT,
             MediaStore.MediaColumns.DURATION, MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DISPLAY_NAME,
+            MediaStore.MediaColumns.DATE_MODIFIED,
         )
         val args = Bundle().apply {
             putStringArray(ContentResolver.QUERY_ARG_SORT_COLUMNS, arrayOf(MediaStore.MediaColumns.DATE_ADDED))
@@ -101,7 +107,8 @@ class MediaLibrary(private val context: Context, private val prefs: Prefs) {
                 if (SCREEN_CAPTURE.containsMatchIn(where)) continue
                 val duration = c.getLong(6)
                 if (kind == MediaKind.Video && duration !in MIN_VIDEO_MS..MAX_VIDEO_MS) continue
-                val taken = c.getLong(2).takeIf { it > 0 } ?: (c.getLong(3) * 1000)
+                // No date in the photo itself: a copied file often keeps its own, older than the copy.
+                val taken = c.getLong(2).takeIf { it > 0 } ?: (listOf(c.getLong(3), c.getLong(9)).filter { it > 0 }.minOrNull() ?: 0) * 1000
                 items += LibraryItem(ContentUris.withAppendedId(base, c.getLong(0)), kind, c.getString(1).orEmpty(), taken, c.getInt(4), c.getInt(5), duration)
             }
         }

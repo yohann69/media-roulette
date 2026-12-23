@@ -1,5 +1,8 @@
 package com.yohann69.mediaroulette.ui.screens
 
+import kotlinx.coroutines.flow.drop
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.material.icons.rounded.CalendarMonth
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
@@ -92,7 +95,6 @@ fun PodiumScreen(state: GameState) {
     val paper = MaterialTheme.colorScheme.surface
     var rematching by remember { mutableStateOf(false) }
     BackHandler { game.leave() }
-    LaunchedEffect(Unit) { delay(900); haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
 
     fun share() = scope.launch {
         val bitmap = picture.toImageBitmap().asAndroidBitmap()
@@ -116,6 +118,7 @@ fun PodiumScreen(state: GameState) {
         if (games >= 2) add(PodiumPage.Series)
     }
     val pager = rememberPagerState { pages.size }
+    LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.drop(1).collect { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) } }
     Box {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().padding(8.dp), Arrangement.SpaceBetween) {
@@ -180,7 +183,12 @@ private fun ListPage(title: String, lines: @Composable () -> Unit) = Column(Modi
 private fun RowScope.Step(state: GameState, e: LeaderboardEntry?, place: Int, height: Dp, wait: Long) {
     if (e == null) return Spacer(Modifier.weight(1f))
     val rise = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { delay(wait); rise.animateTo(1f, spring(0.55f, 220f)) }
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(Unit) {
+        delay(wait)
+        haptics.performHapticFeedback(if (place == 1) HapticFeedbackType.Confirm else HapticFeedbackType.LongPress)
+        rise.animateTo(1f, spring(0.55f, 220f))
+    }
     val c = MaterialTheme.colorScheme
     val (box, ink) = when (place) { 1 -> c.primary to c.onPrimary; else -> c.surfaceContainerHigh to c.onSurface }
     Column(Modifier.weight(if (place == 1) 1.2f else 1f).graphicsLayer { translationY = size.height * (1 - rise.value); alpha = rise.value.coerceIn(0f, 1f) }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -219,6 +227,7 @@ private fun AwardLine(a: Award) = Row(Modifier.fillMaxWidth(), Arrangement.space
 private fun awards(s: GameStats): List<Award> {
     @Composable fun time(ms: Double) = stringResource(R.string.seconds_short, answerTime(ms))
     return buildList {
+        if (s.closestDate != null) add(Award(Icons.Rounded.CalendarMonth, Color(0xFF3FD9C6), stringResource(R.string.stats_closest_date), s.closestDate.playerName))
         if (s.bestCaption != null) add(Award(Icons.Rounded.RateReview, Color(0xFFFF7AB8), stringResource(R.string.stats_best_caption), "${s.bestCaption.playerName} · “${s.bestCaption.text}”"))
         if (s.longestStreak.streak > 0 && s.longestStreak.playerName != null) add(Award(Icons.Rounded.LocalFireDepartment, Color(0xFFFF8A3D), stringResource(R.string.stats_longest_streak), "${s.longestStreak.playerName} · ${s.longestStreak.streak}"))
         if (s.fastestAnswer.time != null && s.fastestAnswer.playerName != null) add(Award(Icons.Rounded.Bolt, Color(0xFFFFC53D), stringResource(R.string.stats_fastest_answer), "${s.fastestAnswer.playerName} · ${time(s.fastestAnswer.time)}"))

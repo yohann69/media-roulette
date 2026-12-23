@@ -215,9 +215,9 @@ class GameClient(
                 _state.update { it.copy(preparing = p) }
             }
             prepared = ready
-            // Time Machine: the year is the only detail about a photo that's ever shared.
-            val years = if (settings.timeMachine) named.toMap().mapValues { it.value.year?.takeIf { y -> y >= 1900 } } else emptyMap()
-            val pool = ready.map { (id, p) -> PoolItem(id, p.kind.wire, years[id]) }
+            // Time Machine: the date and hour are the only details about a photo that are ever shared.
+            val dated = if (settings.timeMachine) named.toMap().filterValues { (it.year ?: 0) >= 1900 } else emptyMap()
+            val pool = ready.map { (id, p) -> PoolItem(id, p.kind.wire, dated[id]?.year, dated[id]?.moment) }
             val ok = pool.isNotEmpty() && request("set-media-pool", "media-pool-set", 15_000) { put("mediaPool", AppJson.encodeToJsonElement(pool)) } != null
             _state.update { it.copy(preparing = null) }
             if (!ok) send("set-player-state") { put("state", "selecting") }
@@ -289,8 +289,9 @@ class GameClient(
         val same = before != null && before.number == data.round && before.media.id == data.mediaData.id && _state.value.phase in setOf(Phase.Reveal, Phase.Caption)
         val remaining = data.remainingMs ?: (data.duration * 1000L)
         val round = Round(
-            data.round, data.totalRounds, data.mediaData, data.options, data.twist == "slowReveal", data.yearRange, now, remaining,
-            guess = if (same) before.guess else null, year = if (same) before.year else null, expired = remaining <= 0 && data.captionEndsInMs == null,
+            data.round, data.totalRounds, data.mediaData, data.options, data.twist == "slowReveal", data.yearRange, data.dateGuess, now, remaining,
+            guess = if (same) before.guess else null, year = if (same) before.year else null,
+            takenAt = if (same) before.takenAt else null, confirmed = same && before.confirmed, expired = remaining <= 0 && data.captionEndsInMs == null,
         )
         roundTimer?.cancel()
         _state.update {
@@ -304,6 +305,7 @@ class GameClient(
         if (same) {
             round.guess?.let(::sendGuess)
             round.year?.let(::sendYear)
+            round.takenAt?.let { sendDate(it, round.confirmed) }
         }
         // A photo that never shows must not block the round.
         if (data.captionEndsInMs == null) roundTimer = scope.launch { delay(1500); mediaShown() }
@@ -330,6 +332,16 @@ class GameClient(
 
     private fun sendGuess(playerId: String) = send("submit-guess") { put("targetUser", playerId); put("displayDelayMs", displayDelay()) }
     private fun sendYear(year: Int) = send("submit-guess") { put("year", year); put("displayDelayMs", displayDelay()) }
+
+    private fun sendDate(takenAt: String, final: Boolean) =
+        send("submit-guess") { put("takenAt", takenAt); put("final", final); put("displayDelayMs", displayDelay()) }
+
+    /** Time Machine: every turn of the dials counts if time runs out; [final] ends the round once everyone is done. */
+    fun guessDate(takenAt: String, final: Boolean) {
+        val r = _state.value.round?.takeIf { !it.expired && !it.confirmed } ?: return
+        _state.update { it.copy(round = r.copy(takenAt = takenAt, confirmed = final)) }
+        sendDate(takenAt, final)
+    }
 
     /** Can be changed until time runs out; the last answer counts. */
     fun guess(playerId: String) {

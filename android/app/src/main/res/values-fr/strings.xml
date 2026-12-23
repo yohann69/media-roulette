@@ -106,9 +106,14 @@
     <string name="game_who_took_video">Qui a pris cette vidéo ?</string>
     <string name="game_skipped">Son propriétaire l\'a masquée. Suivante !</string>
     <string name="game_share_recap">Partager</string>
-    <string name="game_when_was_it_taken">Prise en quelle année ?</string>
+    <string name="game_when_was_it_taken">Prise quand ?</string>
     <string name="game_slow_reveal">Révélation lente : l\'image devient nette…</string>
     <string name="game_join_rematch">Rejoindre la revanche de %1$s</string>
+    <string name="game_confirm_date">Valider</string>
+    <string name="game_day">Jour</string>
+    <string name="game_month">Mois</string>
+    <string name="game_year">Année</string>
+    <string name="game_hour">Heure</string>
     <string name="result_great_guess">Bonne réponse !</string>
     <string name="result_better_luck">Bonne chance la prochaine fois !</string>
     <string name="result_times_up">Temps écoulé !</string>
@@ -134,7 +139,7 @@
     <string name="leaderboard_waiting_for_owner">En attente de %1$s pour continuer</string>
     <string name="leaderboard_correct_answer">La bonne réponse était :</string>
     <string name="leaderboard_year_guess">%1$s (+%2$s)</string>
-    <string name="leaderboard_no_year_guess">Aucune année choisie</string>
+    <string name="leaderboard_no_year_guess">Aucune date choisie</string>
     <string name="stats_longest_streak">Série la plus longue</string>
     <string name="stats_fastest_answer">Réponse la plus rapide</string>
     <string name="stats_average_time">Temps de réponse moyen</string>
@@ -148,6 +153,7 @@
     <string name="stats_series_title">Série</string>
     <string name="stats_series_subtitle">Après %1$s parties dans ce salon</string>
     <string name="stats_best_caption">Meilleure légende</string>
+    <string name="stats_closest_date">La meilleure mémoire</string>
     <string name="warning_wait_for_players">Attendre les joueurs</string>
     <string name="warning_proceed">Continuer (Le nombre de manches sera réduit)</string>
     <string name="warning_insufficient_media">Médias insuffisants</string>

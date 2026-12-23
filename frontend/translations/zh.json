@@ -121,9 +121,14 @@
     "whoTookVideo": "這個影片是誰拍的？",
     "skipped": "它的主人隱藏了它。下一個！",
     "shareRecap": "分享",
-    "whenWasItTaken": "這是哪一年拍的？",
+    "whenWasItTaken": "什麼時候拍的？",
     "slowReveal": "🔍 慢慢揭曉：畫面會越來越清晰…",
-    "joinRematch": "加入 {name} 的再來一局"
+    "joinRematch": "加入 {name} 的再來一局",
+    "confirmDate": "確認",
+    "day": "日",
+    "month": "月",
+    "year": "年",
+    "hour": "時"
   },
   "result": {
     "greatGuess": "🎉 猜對了！",
@@ -153,7 +158,7 @@
     "waitingForOwner": "等待 {ownerName} 繼續",
     "correctAnswer": "正確答案是：",
     "yearGuess": "📅 {year}（+{points}）",
-    "noYearGuess": "📅 未選擇年份"
+    "noYearGuess": "📅 未選擇日期"
   },
   "stats": {
     "longestStreak": "最長連勝",
@@ -168,7 +173,8 @@
     "roundNumber": "第 {round} 輪",
     "seriesTitle": "系列賽",
     "seriesSubtitle": "本房間已進行 {count} 局",
-    "bestCaption": "最佳配文"
+    "bestCaption": "最佳配文",
+    "closestDate": "最佳記憶"
   },
   "warning": {
     "waitForPlayers": "等待玩家",

@@ -109,6 +109,11 @@
     <string name="game_when_was_it_taken">Quando è stata scattata?</string>
     <string name="game_slow_reveal">Rivelazione lenta: diventa più nitida…</string>
     <string name="game_join_rematch">Unisciti alla rivincita di %1$s</string>
+    <string name="game_confirm_date">Conferma</string>
+    <string name="game_day">Giorno</string>
+    <string name="game_month">Mese</string>
+    <string name="game_year">Anno</string>
+    <string name="game_hour">Ora</string>
     <string name="result_great_guess">Ottima risposta!</string>
     <string name="result_better_luck">Meglio fortuna la prossima volta!</string>
     <string name="result_times_up">Tempo scaduto!</string>
@@ -134,7 +139,7 @@
     <string name="leaderboard_waiting_for_owner">In attesa di %1$s per continuare</string>
     <string name="leaderboard_correct_answer">La risposta corretta era:</string>
     <string name="leaderboard_year_guess">%1$s (+%2$s)</string>
-    <string name="leaderboard_no_year_guess">Nessun anno scelto</string>
+    <string name="leaderboard_no_year_guess">Nessuna data scelta</string>
     <string name="stats_longest_streak">Serie più lunga</string>
     <string name="stats_fastest_answer">Risposta più veloce</string>
     <string name="stats_average_time">Tempo di risposta medio</string>
@@ -148,6 +153,7 @@
     <string name="stats_series_title">Serie</string>
     <string name="stats_series_subtitle">Dopo %1$s partite in questa stanza</string>
     <string name="stats_best_caption">Miglior didascalia</string>
+    <string name="stats_closest_date">La memoria migliore</string>
     <string name="warning_wait_for_players">Aspetta i giocatori</string>
     <string name="warning_proceed">Continua (Il numero di round sarà ridotto)</string>
     <string name="warning_insufficient_media">Media insufficienti</string>

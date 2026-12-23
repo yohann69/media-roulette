@@ -60,7 +60,7 @@ fun HomeScreen(onCreate: () -> Unit, onJoin: () -> Unit, onName: () -> Unit, onS
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             val rename = stringResource(R.string.home_username)
-            Box(Modifier.clip(CircleShape).clickable(onClickLabel = rename, onClick = onName).semantics { contentDescription = "$rename: $name" }) { PlayerAvatar(name, 0, size = 44.dp) }
+            Box(Modifier.clip(CircleShape).clickable(onClickLabel = rename, onClick = tap(onName)).semantics { contentDescription = "$rename: $name" }) { PlayerAvatar(name, 0, size = 44.dp) }
             RoundIcon(Icons.Rounded.Settings, stringResource(R.string.settings_title), onSettings)
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), Alignment.Center) { RouletteWheel(wheel, playable = true) }

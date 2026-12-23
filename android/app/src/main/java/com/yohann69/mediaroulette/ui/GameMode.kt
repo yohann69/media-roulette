@@ -43,6 +43,8 @@ enum class GameMode(
     /** Answer times in seconds. None in Caption mode, which has its own pace. */
     val timerChoices: List<Int> get() = when {
         this == Caption -> emptyList()
+        // Setting a date takes longer than tapping a name.
+        this == TimeMachine -> listOf(15, 20, 30)
         else -> listOf(5, 6, 8, 10)
     }
 

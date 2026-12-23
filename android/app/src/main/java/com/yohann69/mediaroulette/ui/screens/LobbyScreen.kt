@@ -154,7 +154,7 @@ private fun Waiting(state: GameState, onLeave: () -> Unit, onKick: (RoomPlayer) 
     ) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
             Pin(room.pin)
-            Button({ inviting = true }, ButtonDefaults.shapes(), colors = quietButton()) {
+            Button(tap { inviting = true }, ButtonDefaults.shapes(), colors = quietButton()) {
                 Icon(Icons.Rounded.QrCode2, null, Modifier.padding(end = 8.dp).size(20.dp))
                 Text(stringResource(R.string.invite), style = MaterialTheme.typography.labelLargeEmphasized)
             }
@@ -226,7 +226,7 @@ private fun Seat(p: RoomPlayer, index: Int, onKick: (() -> Unit)?) {
     val status = stringResource(if (!p.connected) R.string.reconnecting else if (ready) R.string.selection_ready else R.string.lobby_waiting_for_others)
     Column(
         Modifier.width(88.dp).clip(MaterialTheme.shapes.extraLarge)
-            .then(if (onKick != null) Modifier.clickable(onClickLabel = remove, onClick = onKick) else Modifier)
+            .then(if (onKick != null) Modifier.clickable(onClickLabel = remove, onClick = tap(onKick)) else Modifier)
             .semantics(mergeDescendants = true) { stateDescription = status },
         Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
     ) {

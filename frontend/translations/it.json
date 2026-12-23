@@ -126,7 +126,12 @@
     "shareRecap": "Condividi",
     "whenWasItTaken": "Quando è stata scattata?",
     "slowReveal": "🔍 Rivelazione lenta: diventa più nitida…",
-    "joinRematch": "Unisciti alla rivincita di {name}"
+    "joinRematch": "Unisciti alla rivincita di {name}",
+    "confirmDate": "Conferma",
+    "day": "Giorno",
+    "month": "Mese",
+    "year": "Anno",
+    "hour": "Ora"
   },
   "result": {
     "greatGuess": "🎉 Ottima risposta!",
@@ -156,7 +161,7 @@
     "waitingForOwner": "In attesa di {ownerName} per continuare",
     "correctAnswer": "La risposta corretta era:",
     "yearGuess": "📅 {year} (+{points})",
-    "noYearGuess": "📅 Nessun anno scelto"
+    "noYearGuess": "📅 Nessuna data scelta"
   },
   "stats": {
     "longestStreak": "Serie più lunga",
@@ -171,7 +176,8 @@
     "roundNumber": "Round {round}",
     "seriesTitle": "Serie",
     "seriesSubtitle": "Dopo {count} partite in questa stanza",
-    "bestCaption": "Miglior didascalia"
+    "bestCaption": "Miglior didascalia",
+    "closestDate": "La memoria migliore"
   },
   "warning": {
     "waitForPlayers": "Aspetta i giocatori",

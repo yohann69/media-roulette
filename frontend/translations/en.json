@@ -126,7 +126,12 @@
     "shareRecap": "Share",
     "whenWasItTaken": "When was it taken?",
     "slowReveal": "🔍 Slow reveal: it gets sharper…",
-    "joinRematch": "Join {name}'s rematch"
+    "joinRematch": "Join {name}'s rematch",
+    "confirmDate": "Confirm",
+    "day": "Day",
+    "month": "Month",
+    "year": "Year",
+    "hour": "Hour"
   },
   "result": {
     "greatGuess": "🎉 Great guess!",
@@ -156,7 +161,7 @@
     "waitingForOwner": "Waiting for {ownerName} to continue",
     "correctAnswer": "The correct answer was:",
     "yearGuess": "📅 {year} (+{points})",
-    "noYearGuess": "📅 No year picked"
+    "noYearGuess": "📅 No date picked"
   },
   "stats": {
     "longestStreak": "Longest Streak",
@@ -171,7 +176,8 @@
     "roundNumber": "Round {round}",
     "seriesTitle": "Series",
     "seriesSubtitle": "After {count} games in this room",
-    "bestCaption": "Best caption"
+    "bestCaption": "Best caption",
+    "closestDate": "Best memory"
   },
   "warning": {
     "waitForPlayers": "Wait for players",
@@ -239,7 +245,7 @@
     "title": "Privacy Policy",
     "lastUpdated": "Last updated: November 2026",
     "section1Title": "1. Media access",
-    "section1Body": "The app reads your photo and video library only to pick random media for the game, and only after you allow it. You see the selection first and can draw it all again, except in Blind Mode, where it stays a surprise for everyone. You can hide your own photo during its round, exclude albums in the settings, and WhatsApp and Telegram folders are left out unless you allow them. Only the items actually played in the game ever leave your phone: they are resized and re-encoded on your device first, which removes location and camera metadata. In Time Machine games, the year each photo was taken is also shared, and only revealed after the round.",
+    "section1Body": "The app reads your photo and video library only to pick random media for the game, and only after you allow it. You see the selection first and can draw it all again, except in Blind Mode, where it stays a surprise for everyone. You can hide your own photo during its round, exclude albums in the settings, and WhatsApp and Telegram folders are left out unless you allow them. Only the items actually played in the game ever leave your phone: they are resized and re-encoded on your device first, which removes location and camera metadata. In Time Machine games, the date and hour each photo was taken are also shared, and only revealed after the round.",
     "section2Title": "2. What is stored",
     "section2Body": "The game server keeps only what a game needs while it runs: the room PIN, usernames, answers and scores. There are no accounts, we do not build advertising profiles, and we do not sell your data.",
     "section3Title": "3. Multiplayer data",

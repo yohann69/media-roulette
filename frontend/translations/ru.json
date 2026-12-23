@@ -121,9 +121,14 @@
     "whoTookVideo": "Кто снял это видео?",
     "skipped": "Владелец скрыл это. Дальше!",
     "shareRecap": "Поделиться",
-    "whenWasItTaken": "Когда это снято?",
+    "whenWasItTaken": "Когда снято?",
     "slowReveal": "🔍 Медленное раскрытие: изображение проясняется…",
-    "joinRematch": "Присоединиться к реваншу {name}"
+    "joinRematch": "Присоединиться к реваншу {name}",
+    "confirmDate": "Подтвердить",
+    "day": "День",
+    "month": "Месяц",
+    "year": "Год",
+    "hour": "Час"
   },
   "result": {
     "greatGuess": "🎉 Отличная догадка!",
@@ -153,7 +158,7 @@
     "waitingForOwner": "Ожидание {ownerName} для продолжения",
     "correctAnswer": "Правильный ответ был:",
     "yearGuess": "📅 {year} (+{points})",
-    "noYearGuess": "📅 Год не выбран"
+    "noYearGuess": "📅 Дата не выбрана"
   },
   "stats": {
     "longestStreak": "Самая длинная серия",
@@ -168,7 +173,8 @@
     "roundNumber": "Раунд {round}",
     "seriesTitle": "Серия",
     "seriesSubtitle": "После {count} игр в этой комнате",
-    "bestCaption": "Лучшая подпись"
+    "bestCaption": "Лучшая подпись",
+    "closestDate": "Лучшая память"
   },
   "warning": {
     "waitForPlayers": "Ждать игроков",

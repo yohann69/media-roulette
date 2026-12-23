@@ -2,6 +2,7 @@ import type { Server, Socket } from "socket.io";
 import { schemas, type ClientEvent, type Payload } from "./protocol.js";
 import { RoomRegistry, type PlayerContext } from "./rooms.js";
 import {
+  isDateRound,
   answerTime,
   buildDeck,
   calculateGameStats,
@@ -352,12 +353,13 @@ export class GameServer {
     }
 
     // Only ids and types: the media stays on the phone until it's chosen for the game.
-    // The year is only kept for Time Machine games, and never sent to other players before the reveal.
-    const keepYear = room.settings.timeMachine;
+    // The date is only kept for Time Machine games, and never sent to other players before the reveal.
+    const keepDate = room.settings.timeMachine;
     player.mediaPool = data.mediaPool.map((item) => ({
       id: item.id,
       mediaType: item.mediaType,
-      ...(keepYear && item.year !== undefined ? { year: item.year } : {}),
+      ...(keepDate && item.takenAt !== undefined ? { takenAt: item.takenAt } : {}),
+      ...(keepDate && item.year !== undefined ? { year: item.year } : {}),
     }));
     player.state = "ready";
     this.broadcastRoom(room);
@@ -682,6 +684,7 @@ export class GameServer {
 
   private roundPayload(room: Room) {
     const media = room.currentMedia!;
+    const yearRange = this.yearRange(room);
     const remainingMs = Math.max(0, room.settings.timer * 1000 - (Date.now() - room.roundStartedAt));
     return {
       round: room.currentRound,
@@ -695,14 +698,18 @@ export class GameServer {
       twist: room.currentTwist,
       // Caption mode: time left to write a caption.
       captionEndsInMs: room.phase === "caption" ? this.remaining(room) : null,
-      // Time Machine: the years players can pick from (not the answer).
-      yearRange: this.yearRange(room),
+      // Time Machine: who took it, and the years players can pick from (not the answer).
+      dateGuess: yearRange && { ownerId: media.ownerId, minYear: yearRange.min, maxYear: yearRange.max },
+      // For older apps, which still show the players: only the year they pick counts.
+      yearRange,
     };
   }
 
   private yearRange(room: Room): { min: number; max: number } | null {
-    if (!room.settings.timeMachine || room.currentMedia?.year === undefined) return null;
-    const years = room.deck.map((m) => m.year).filter((y): y is number => y !== undefined);
+    if (!isDateRound(room)) return null;
+    const years = room.deck
+      .map((m) => (m.takenAt ? Number(m.takenAt.slice(0, 4)) : m.year))
+      .filter((y): y is number => y !== undefined);
     const thisYear = new Date().getFullYear();
     return { min: Math.min(...years), max: Math.max(thisYear, ...years) };
   }
@@ -713,7 +720,7 @@ export class GameServer {
       return;
     }
     if (data.targetUser !== undefined && !room.players.some((p) => p.id === data.targetUser)) return;
-    if (data.targetUser === undefined && data.year === undefined) return;
+    if (data.targetUser === undefined && data.year === undefined && data.takenAt === undefined) return;
 
     const timeTaken = answerTime(Date.now() - room.roundStartedAt, player.latencyMs, data.displayDelayMs);
     if (timeTaken > room.settings.timer * 1000 + LATE_GUESS_TOLERANCE_MS) {
@@ -722,12 +729,14 @@ export class GameServer {
     }
 
     // Players may change their mind while the round runs: the last guess counts.
-    // "Who" and "when" (Time Machine) can be sent separately.
+    // In Time Machine, a guess is a draft until the player confirms it (older apps don't say).
     const previous = room.guesses.get(player.id);
     room.guesses.set(player.id, {
       guessedPlayerId: data.targetUser ?? previous?.guessedPlayerId ?? null,
       timeTaken: data.targetUser !== undefined ? timeTaken : (previous?.timeTaken ?? timeTaken),
+      takenAt: data.takenAt ?? previous?.takenAt,
       year: data.year ?? previous?.year,
+      final: data.final ?? (data.year !== undefined || previous?.final),
     });
     socket.emit("guess-received", { success: true });
     this.endRoundIfEveryoneGuessed(room);
@@ -758,10 +767,10 @@ export class GameServer {
 
   private endRoundIfEveryoneGuessed(room: Room) {
     if (room.phase !== "round") return;
-    const needsYear = this.yearRange(room) !== null;
+    const dateRound = isDateRound(room);
     const done = (id: string) => {
       const guess = room.guesses.get(id);
-      return !!guess && guess.guessedPlayerId !== null && (!needsYear || guess.year !== undefined);
+      return !!guess && (dateRound ? !!guess.final : guess.guessedPlayerId !== null);
     };
     if (room.guesses.size > 0 && room.players.every((p) => done(p.id))) this.endRound(room);
   }

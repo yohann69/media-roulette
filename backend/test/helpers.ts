@@ -70,7 +70,7 @@ export class TestEnv {
   async setPool(
     session: Session,
     count: number,
-    { respondToUploads = true, years }: { respondToUploads?: boolean; years?: number[] } = {}
+    { respondToUploads = true, years, dates }: { respondToUploads?: boolean; years?: number[]; dates?: string[] } = {}
   ): Promise<string[]> {
     const uploaded: string[] = [];
     if (respondToUploads) {
@@ -89,6 +89,7 @@ export class TestEnv {
       mediaPool: Array.from({ length: count }, (_, i) => ({
         id: `m${i}`,
         mediaType: "photo",
+        ...(dates ? { takenAt: dates[i % dates.length] } : {}),
         ...(years ? { year: years[i % years.length] } : {}),
       })),
     });

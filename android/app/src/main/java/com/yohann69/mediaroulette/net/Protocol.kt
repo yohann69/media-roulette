@@ -58,7 +58,7 @@ data class Joined(
     val created: Boolean = false,
 )
 
-@Serializable data class PoolItem(val id: String, val mediaType: String, val year: Int? = null)
+@Serializable data class PoolItem(val id: String, val mediaType: String, val year: Int? = null, val takenAt: String? = null)
 @Serializable data class KeyRequest(val playerId: String, val publicKey: String)
 @Serializable data class RoomKey(val from: String, val sealed: String)
 @Serializable data class UploadRequest(val items: List<String>)
@@ -69,6 +69,8 @@ data class Joined(
 @Serializable data class MediaData(val id: String, val index: Int = -1, val mediaType: String)
 @Serializable data class Option(val id: String, val name: String)
 @Serializable data class YearRange(val min: Int, val max: Int)
+/** Time Machine: who took the media, and the years to choose from. */
+@Serializable data class DateGuess(val ownerId: String, val minYear: Int, val maxYear: Int)
 
 @Serializable
 data class NewRound(
@@ -81,6 +83,7 @@ data class NewRound(
     val twist: String? = null,
     val captionEndsInMs: Long? = null,
     val yearRange: YearRange? = null,
+    val dateGuess: DateGuess? = null,
 )
 
 @Serializable
@@ -94,6 +97,7 @@ data class PlayerResult(
     val totalScore: Int = 0,
     val tooSlow: Boolean = false,
     val streak: Int = 0,
+    val dateGuess: String? = null,
     val yearGuess: Int? = null,
     val yearBonus: Int = 0,
 )
@@ -104,6 +108,7 @@ data class LeaderboardEntry(val playerId: String, val playerName: String, val to
 @Serializable
 data class RoundResult(
     val actualOwnerId: String,
+    val actualTakenAt: String? = null,
     val actualYear: Int? = null,
     val results: List<PlayerResult> = emptyList(),
     val leaderboard: List<LeaderboardEntry> = emptyList(),
@@ -123,7 +128,9 @@ data class GameStats(
     val hardestRound: Hardest = Hardest(),
     val masterOfDisguise: Disguise = Disguise(),
     val bestCaption: BestCaption? = null,
+    val closestDate: ClosestDate? = null,
 ) {
+    @Serializable data class ClosestDate(val playerName: String, val daysOff: Int)
     @Serializable data class Streak(val playerName: String? = null, val streak: Int = 0)
     @Serializable data class Fastest(val playerName: String? = null, val time: Double? = null)
     @Serializable data class Worst(val playerName: String? = null, val correctAnswers: Int? = null, val totalRounds: Int? = null)

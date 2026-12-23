@@ -152,10 +152,18 @@ private fun RevealView(state: GameState, round: Round) {
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Text(
+            val date = round.dateGuess
+            if (date == null) Text(
                 stringResource(if (video) R.string.game_who_took_video else R.string.game_who_took_photo),
                 Modifier.weight(1f), style = MaterialTheme.typography.titleLargeEmphasized,
-            )
+            ) else {
+                val owner = state.nameOf(date.ownerId).orEmpty()
+                PlayerAvatar(owner, state.indexOf(date.ownerId), size = 48.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.game_when_was_it_taken), style = MaterialTheme.typography.titleLargeEmphasized)
+                    Text(owner, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
+                }
+            }
             Countdown(round)
         }
         GameMedia(
@@ -170,6 +178,19 @@ private fun RevealView(state: GameState, round: Round) {
             slowReveal = if (round.slowReveal) SlowReveal(round.shownAt, round.endsAt?.minus(round.shownAt ?: 0) ?: round.remainingMs) else null,
             onShown = game::mediaShown,
         )
+        if (round.dateGuess != null) {
+            var turned by remember { mutableStateOf(round.takenAt) }
+            val moment = turned ?: startingMoment(round.dateGuess.minYear, round.dateGuess.maxYear)
+            // Sent once the dials rest, so that it counts even if time runs out before "confirm".
+            LaunchedEffect(turned) { turned?.let { delay(150); game.guessDate(it, final = false) } }
+            DateDials(round.dateGuess.minYear, round.dateGuess.maxYear, moment, !round.expired && !round.confirmed) { turned = it }
+            BigButton(
+                stringResource(R.string.game_confirm_date), { game.guessDate(moment, final = true) }, Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                icon = if (round.confirmed) Icons.Rounded.Check else null, enabled = !round.expired && !round.confirmed,
+            )
+            return@Column
+        }
+        // Servers that don't know dates yet ask for the person and the year.
         if (round.yearRange != null) YearPicker(round.yearRange.min, round.yearRange.max, round.year, !round.expired, game::guessYear)
         // Two columns, three when the party is big.
         val columns = if (round.options.size > 8) 3 else 2
@@ -270,7 +291,7 @@ private fun ResultsView(state: GameState, result: RoundResult) {
     Box {
         AnimatedContent(ranking, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) }, label = "results") { shown ->
             if (shown) Ranking(state, result, mine, ownerName)
-            else Answer(state, owner, ownerName, result.actualYear, me) { ranking = true }
+            else Answer(state, owner, ownerName, momentText(result.actualTakenAt, result.actualYear), me) { ranking = true }
         }
         if (won) Confetti(state.round?.number, count = 50)
     }
@@ -278,8 +299,10 @@ private fun ResultsView(state: GameState, result: RoundResult) {
 
 /** Whose photo it was, and what it earned me. */
 @Composable
-private fun Answer(state: GameState, owner: String, name: String, year: Int?, me: PlayerResult?, onSkip: () -> Unit) {
+private fun Answer(state: GameState, owner: String, name: String, date: String?, me: PlayerResult?, onSkip: () -> Unit) {
     val pop = remember { Animatable(0.3f) }
+    // Time Machine: everyone knew who, the date is the answer.
+    val dated = state.round?.dateGuess != null
     val spec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
     LaunchedEffect(Unit) { pop.animateTo(1f, spec) }
     Column(
@@ -288,9 +311,15 @@ private fun Answer(state: GameState, owner: String, name: String, year: Int?, me
         Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
     ) {
         Text(stringResource(R.string.it_was), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleLarge)
-        PlayerAvatar(name, state.indexOf(owner), Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value; rotationZ = (1 - pop.value) * -90 }, 176.dp, spinning = true)
-        Text(name, style = MaterialTheme.typography.displaySmallEmphasized, textAlign = TextAlign.Center)
-        if (year != null) Text("$year", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineMediumEmphasized)
+        PlayerAvatar(name, state.indexOf(owner), Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value; rotationZ = (1 - pop.value) * -90 }, if (dated) 96.dp else 176.dp, spinning = true)
+        Text(name, style = if (dated) MaterialTheme.typography.titleLargeEmphasized else MaterialTheme.typography.displaySmallEmphasized, textAlign = TextAlign.Center)
+        if (date != null) Text(date, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineMediumEmphasized)
+        momentText(me?.dateGuess, null)?.let {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                PlayerAvatar(me?.playerName.orEmpty(), state.indexOf(state.myId), size = 28.dp)
+                Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
+            }
+        }
         if (me != null && me.roundScore > 0) Text("+${me.roundScore.grouped()}", color = GOOD, style = MaterialTheme.typography.headlineMediumEmphasized)
     }
 }
@@ -301,7 +330,8 @@ private fun Ranking(state: GameState, result: RoundResult, mine: Boolean, ownerN
     fun gained(e: LeaderboardEntry) = result.results.find { it.playerId == e.playerId }?.roundScore ?: 0
     // It first shows as it was, then everyone moves to their new place.
     var settled by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { delay(500); settled = true }
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(Unit) { delay(500); settled = true; haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
     val board = result.leaderboard.sortedByDescending { if (settled) it.totalScore else it.totalScore - gained(it) }
     Page(
         state.round?.let { stringResource(R.string.game_round, "${it.number}", "${it.total}") }, null,
@@ -314,7 +344,7 @@ private fun Ranking(state: GameState, result: RoundResult, mine: Boolean, ownerN
     ) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp, 8.dp)) {
             itemsIndexed(board, key = { _, e -> e.playerId }) { i, e ->
-                ScoreRow(state, e, result.results.find { it.playerId == e.playerId }, i, settled, result.actualYear != null, Modifier.animateItem(placementSpec = MaterialTheme.motionScheme.slowSpatialSpec()))
+                ScoreRow(state, e, result.results.find { it.playerId == e.playerId }, i, settled, result.actualYear != null, state.round?.dateGuess != null, Modifier.animateItem(placementSpec = MaterialTheme.motionScheme.slowSpatialSpec()))
             }
         }
     }
@@ -322,20 +352,21 @@ private fun Ranking(state: GameState, result: RoundResult, mine: Boolean, ownerN
 
 /** Rank, name and score. A tap tells what they answered. */
 @Composable
-private fun ScoreRow(state: GameState, entry: LeaderboardEntry, r: PlayerResult?, rank: Int, settled: Boolean, withYear: Boolean, modifier: Modifier) {
+private fun ScoreRow(state: GameState, entry: LeaderboardEntry, r: PlayerResult?, rank: Int, settled: Boolean, withYear: Boolean, dated: Boolean, modifier: Modifier) {
     val gained = r?.roundScore ?: 0
     val total by animateIntAsState(if (settled) entry.totalScore else entry.totalScore - gained, tween(700), label = "score")
     val me = entry.playerId == state.myId
     var open by remember { mutableStateOf(false) }
-    Row(modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).clickable { open = !open }.padding(12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).clickable(onClick = tap { open = !open }).padding(12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         PlayerAvatar(entry.playerName, state.indexOf(entry.playerId), size = 48.dp, spinning = rank == 0)
         Column(Modifier.weight(1f).animateContentSize()) {
             Text(entry.playerName, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (me) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMediumEmphasized)
             if (open) {
                 val guessed = state.nameOf(r?.guessedPlayerId)
-                if (guessed != null && r != null) Detail(if (r.isCorrect) Icons.Rounded.Check else Icons.Rounded.Close, if (r.isCorrect) GOOD else MaterialTheme.colorScheme.error, guessed + (r.timeTaken?.let { " · " + stringResource(R.string.seconds_short, answerTime(it)) } ?: ""))
+                if (dated) Unit // Nobody had to be named.
+                else if (guessed != null && r != null) Detail(if (r.isCorrect) Icons.Rounded.Check else Icons.Rounded.Close, if (r.isCorrect) GOOD else MaterialTheme.colorScheme.error, guessed + (r.timeTaken?.let { " · " + stringResource(R.string.seconds_short, answerTime(it)) } ?: ""))
                 else Detail(Icons.Rounded.TimerOff, MaterialTheme.colorScheme.outline, stringResource(R.string.leaderboard_too_slow))
-                if (withYear) Detail(Icons.Rounded.CalendarMonth, MaterialTheme.colorScheme.tertiary, r?.yearGuess?.let { stringResource(R.string.leaderboard_year_guess, "$it", "${r.yearBonus}") } ?: stringResource(R.string.leaderboard_no_year_guess))
+                if (withYear) Detail(Icons.Rounded.CalendarMonth, MaterialTheme.colorScheme.tertiary, momentText(r?.dateGuess, r?.yearGuess)?.let { stringResource(R.string.leaderboard_year_guess, it, "${r?.yearBonus}") } ?: stringResource(R.string.leaderboard_no_year_guess))
             }
         }
         if ((r?.streak ?: 0) >= 3) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -366,6 +397,8 @@ fun WaitingFor(name: String) = Text(
 private fun HoldButton(text: String, onHold: () -> Unit, onRelease: () -> Unit) {
     val touches = remember { MutableInteractionSource() }
     val pressed by touches.collectIsPressedAsState()
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(pressed) { if (pressed) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
     LaunchedEffect(pressed) { if (pressed) onHold() else onRelease() }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onRelease() } }
     Button({}, ButtonDefaults.shapesFor(56.dp), Modifier.fillMaxWidth().heightIn(min = 56.dp), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface), interactionSource = touches) {

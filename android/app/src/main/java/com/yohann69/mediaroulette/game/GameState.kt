@@ -18,6 +18,8 @@ data class Round(
     val options: List<Option>,
     val slowReveal: Boolean,
     val yearRange: YearRange?,
+    /** Time Machine round: we guess when, not who. Null from servers that only know years. */
+    val dateGuess: DateGuess?,
     /** All times below are SystemClock.elapsedRealtime(). */
     val receivedAt: Long,
     val remainingMs: Long,
@@ -26,6 +28,9 @@ data class Round(
     val endsAt: Long? = null,
     val guess: String? = null,
     val year: Int? = null,
+    /** Where our dials stand ("2024-06-09T18"), and whether we confirmed. */
+    val takenAt: String? = null,
+    val confirmed: Boolean = false,
     val expired: Boolean = false,
 )
 

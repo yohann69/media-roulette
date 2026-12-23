@@ -26,6 +26,12 @@ const b64 = (b: Uint8Array) => Buffer.from(b).toString("base64");
 const shared = (sk: Uint8Array, pk: Uint8Array) => hkdf(sha256, x25519.getSharedSecret(sk, pk), undefined, SEAL_INFO, 32);
 const log = (...a: unknown[]) => console.log(new Date().toISOString().slice(11, 23), ...a);
 
+/** A date and hour as Time Machine exchanges them: "2024-06-09T18". */
+function randomMoment(minYear: number, maxYear: number) {
+  const part = (min: number, max: number) => String(min + Math.floor(Math.random() * (max - min + 1))).padStart(2, "0");
+  return `${part(minYear, maxYear)}-${part(1, 12)}-${part(1, 28)}T${part(0, 23)}`;
+}
+
 async function bot(n: number) {
   const name = `Bot${n}`;
   const frozen = trouble === "frozen" && n === count;
@@ -54,7 +60,7 @@ async function bot(n: number) {
     const data = Buffer.from(sealed, "base64");
     roomKey = xchacha20poly1305(shared(sk, Buffer.from(sender.publicKey, "base64")), data.subarray(0, 24)).decrypt(data.subarray(24));
     log(name, "got the room key");
-    s.emit("set-media-pool", { pin, mediaPool: mine.map((_, i) => ({ id: `${name}-${i}`, mediaType: "photo" })) });
+    s.emit("set-media-pool", { pin, mediaPool: mine.map((_, i) => ({ id: `${name}-${i}`, mediaType: "photo", takenAt: randomMoment(2016, 2026) })) });
   });
   s.on("upload-request", async ({ items }: { items: string[] }) => {
     if (frozen) return log(name, "frozen: not uploading");
@@ -94,6 +100,10 @@ async function bot(n: number) {
     log(name, `round ${d.round}: media index ${d.mediaData?.index}`);
     const options = d.options ?? [];
     setTimeout(() => {
+      if (d.dateGuess) {
+        const takenAt = randomMoment(d.dateGuess.minYear, d.dateGuess.maxYear);
+        return s.emit("submit-guess", { pin, takenAt, final: true });
+      }
       const pick = options[Math.floor(Math.random() * options.length)];
       if (pick) s.emit("submit-guess", { pin, targetUser: pick.id });
     }, 1000 + Math.random() * 2000);

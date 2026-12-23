@@ -61,7 +61,7 @@ fun RouletteWheel(state: WheelState, modifier: Modifier = Modifier, playable: Bo
 
     LaunchedEffect(state) {
         snapshotFlow { floor(state.rotation.value / 60f) }.distinctUntilChanged().drop(1).collect {
-            if (playable) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
             launch {
                 kick.snapTo(-13f)
                 kick.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = 700f))

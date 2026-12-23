@@ -88,7 +88,7 @@ fun SelectionScreen(settings: GameSettings, onReady: (List<LibraryItem>) -> Unit
         loading = true
         val next = library.random(kind, PER_KIND, seen)
         seen += next.map { it.uri }
-        if (items.size == next.size) next.forEachIndexed { i, item -> items[i] = item; delay(25) } // One by one, like cards.
+        if (items.size == next.size) next.forEachIndexed { i, item -> items[i] = item; haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick); delay(25) } // One by one, like cards.
         else { items.clear(); items += next }
         loading = false
     }
@@ -128,7 +128,7 @@ fun SelectionScreen(settings: GameSettings, onReady: (List<LibraryItem>) -> Unit
         AnimatedVisibility(preview != null, enter = fadeIn() + scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec(), 0.6f), exit = fadeOut() + scaleOut(targetScale = 0.8f)) {
             var shown by remember { mutableStateOf(preview) }
             if (preview != null) shown = preview
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.88f)).clickable { preview = null }.safeDrawingPadding().padding(20.dp), Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.88f)).clickable(onClick = tap { preview = null }).safeDrawingPadding().padding(20.dp), Alignment.Center) {
                 shown?.let { AsyncImage(it.uri, null, Modifier.fillMaxSize().clip(RoundedCornerShape(32.dp)), contentScale = ContentScale.Fit) }
                 RoundIcon(Icons.Rounded.Close, stringResource(R.string.common_close), { preview = null }, Modifier.align(Alignment.TopEnd))
             }
@@ -143,7 +143,7 @@ private fun Tile(item: LibraryItem, onTap: () -> Unit) {
     AnimatedContent(item, transitionSpec = { (scaleIn(spec, 0.4f) + fadeIn()) togetherWith (scaleOut(targetScale = 0.6f) + fadeOut()) }, label = "tile") { shown ->
         Box(
             Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.largeIncreased).background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .clickable(onClickLabel = hint, onClick = onTap),
+                .clickable(onClickLabel = hint, onClick = tap(onTap)),
         ) {
             AsyncImage(shown.uri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             if (shown.kind == MediaKind.Video) Row(

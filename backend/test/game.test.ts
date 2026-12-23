@@ -9,7 +9,7 @@ import {
   MAX_LATENCY_CREDIT_MS,
   scoreRound,
   twistFor,
-  yearBonus,
+  datePoints,
 } from "../src/game.js";
 import { RoomRegistry } from "../src/rooms.js";
 import { TokenBucket } from "../src/rateLimit.js";
@@ -49,10 +49,27 @@ describe("streakMultiplier", () => {
   });
 });
 
-describe("yearBonus", () => {
-  it("rewards the exact year most, and nothing beyond 3 years off", () => {
-    expect([2020, 2021, 2018, 2023, 2024].map((g) => yearBonus(g, 2020))).toEqual([300, 200, 100, 50, 0]);
-    expect(yearBonus(undefined, 2020)).toBe(0);
+describe("datePoints", () => {
+  const actual = { takenAt: "2020-06-15T18" };
+  const points = (takenAt: string) => datePoints({ takenAt }, actual);
+
+  it("gives the most for the exact day and hour, and fewer the further off", () => {
+    expect(points("2020-06-15T18")).toBe(1200);
+    const dates = ["2020-06-15", "2020-06-16", "2020-06-22", "2020-07-15", "2021-06-15", "2025-06-15"].map((d) => points(`${d}T06`));
+    expect(dates[0]).toBe(1000);
+    expect([...dates].sort((a, b) => b - a)).toEqual(dates);
+    expect(new Set(dates).size).toBe(dates.length);
+    expect(points("2008-01-01T06")).toBe(0);
+  });
+
+  it("counts hours around midnight", () => {
+    const night = { takenAt: "2020-06-15T23" };
+    expect(datePoints({ takenAt: "2020-06-15T01" }, night)).toBe(1100);
+  });
+
+  it("still scores a year alone, from older apps", () => {
+    expect(datePoints({ year: 2020 }, actual)).toBeGreaterThan(datePoints({ year: 2021 }, actual));
+    expect(datePoints({}, actual)).toBe(0);
   });
 });
 

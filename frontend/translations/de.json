@@ -124,9 +124,14 @@
     "whoTookVideo": "Wer hat dieses Video aufgenommen?",
     "skipped": "Der Besitzer hat es ausgeblendet. Weiter!",
     "shareRecap": "Teilen",
-    "whenWasItTaken": "Wann wurde es aufgenommen?",
+    "whenWasItTaken": "Wann aufgenommen?",
     "slowReveal": "🔍 Langsame Enthüllung: das Bild wird schärfer…",
-    "joinRematch": "Bei {name}s Revanche mitmachen"
+    "joinRematch": "Bei {name}s Revanche mitmachen",
+    "confirmDate": "Bestätigen",
+    "day": "Tag",
+    "month": "Monat",
+    "year": "Jahr",
+    "hour": "Stunde"
   },
   "result": {
     "greatGuess": "🎉 Gute Antwort!",
@@ -156,7 +161,7 @@
     "waitingForOwner": "Warten auf {ownerName}, um fortzufahren",
     "correctAnswer": "Die richtige Antwort war:",
     "yearGuess": "📅 {year} (+{points})",
-    "noYearGuess": "📅 Kein Jahr gewählt"
+    "noYearGuess": "📅 Kein Datum gewählt"
   },
   "stats": {
     "longestStreak": "Längste Serie",
@@ -171,7 +176,8 @@
     "roundNumber": "Runde {round}",
     "seriesTitle": "Serie",
     "seriesSubtitle": "Nach {count} Spielen in diesem Raum",
-    "bestCaption": "Beste Bildunterschrift"
+    "bestCaption": "Beste Bildunterschrift",
+    "closestDate": "Bestes Gedächtnis"
   },
   "warning": {
     "waitForPlayers": "Auf Spieler warten",

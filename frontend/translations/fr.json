@@ -124,9 +124,14 @@
     "whoTookVideo": "Qui a pris cette vidéo ?",
     "skipped": "Son propriétaire l'a masquée. Suivante !",
     "shareRecap": "Partager",
-    "whenWasItTaken": "Prise en quelle année ?",
+    "whenWasItTaken": "Prise quand ?",
     "slowReveal": "🔍 Révélation lente : l'image devient nette…",
-    "joinRematch": "Rejoindre la revanche de {name}"
+    "joinRematch": "Rejoindre la revanche de {name}",
+    "confirmDate": "Valider",
+    "day": "Jour",
+    "month": "Mois",
+    "year": "Année",
+    "hour": "Heure"
   },
   "result": {
     "greatGuess": "🎉 Bonne réponse !",
@@ -156,7 +161,7 @@
     "waitingForOwner": "En attente de {ownerName} pour continuer",
     "correctAnswer": "La bonne réponse était :",
     "yearGuess": "📅 {year} (+{points})",
-    "noYearGuess": "📅 Aucune année choisie"
+    "noYearGuess": "📅 Aucune date choisie"
   },
   "stats": {
     "longestStreak": "Série la plus longue",
@@ -171,7 +176,8 @@
     "roundNumber": "Manche {round}",
     "seriesTitle": "Série",
     "seriesSubtitle": "Après {count} parties dans ce salon",
-    "bestCaption": "Meilleure légende"
+    "bestCaption": "Meilleure légende",
+    "closestDate": "La meilleure mémoire"
   },
   "warning": {
     "waitForPlayers": "Attendre les joueurs",

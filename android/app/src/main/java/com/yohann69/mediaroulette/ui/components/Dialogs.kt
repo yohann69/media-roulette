@@ -31,6 +31,6 @@ fun InfoDialog(
     icon = { Icon(icon, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary) },
     title = { Text(title, style = MaterialTheme.typography.headlineSmallEmphasized) },
     text = { Text(message, style = MaterialTheme.typography.bodyLarge) },
-    confirmButton = { Button(onConfirm, shapes = ButtonDefaults.shapes()) { Text(confirm) } },
-    dismissButton = cancel?.let { { TextButton(onCancel, shapes = ButtonDefaults.shapes()) { Text(it) } } },
+    confirmButton = { Button(tap(onConfirm), shapes = ButtonDefaults.shapes()) { Text(confirm) } },
+    dismissButton = cancel?.let { { TextButton(tap(onCancel), shapes = ButtonDefaults.shapes()) { Text(it) } } },
 )

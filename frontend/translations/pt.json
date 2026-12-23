@@ -126,7 +126,12 @@
     "shareRecap": "Compartilhar",
     "whenWasItTaken": "Quando foi tirada?",
     "slowReveal": "🔍 Revelação lenta: vai ficando nítida…",
-    "joinRematch": "Entrar na revanche de {name}"
+    "joinRematch": "Entrar na revanche de {name}",
+    "confirmDate": "Confirmar",
+    "day": "Dia",
+    "month": "Mês",
+    "year": "Ano",
+    "hour": "Hora"
   },
   "result": {
     "greatGuess": "🎉 Ótimo palpite!",
@@ -156,7 +161,7 @@
     "waitingForOwner": "Aguardando {ownerName} para continuar",
     "correctAnswer": "A resposta correta era:",
     "yearGuess": "📅 {year} (+{points})",
-    "noYearGuess": "📅 Nenhum ano escolhido"
+    "noYearGuess": "📅 Nenhuma data escolhida"
   },
   "stats": {
     "longestStreak": "Sequência mais longa",
@@ -171,7 +176,8 @@
     "roundNumber": "Rodada {round}",
     "seriesTitle": "Série",
     "seriesSubtitle": "Depois de {count} partidas nesta sala",
-    "bestCaption": "Melhor legenda"
+    "bestCaption": "Melhor legenda",
+    "closestDate": "A melhor memória"
   },
   "warning": {
     "waitForPlayers": "Aguardar jogadores",

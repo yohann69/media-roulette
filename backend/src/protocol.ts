@@ -34,6 +34,15 @@ export const settingsSchema = z
 /** A plausible year a photo was taken. */
 const year = z.number().int().min(1900).max(2100);
 
+/** A local date and hour, "2024-06-09T18". Only days that exist. */
+const takenAt = z
+  .string()
+  .regex(/^(19|20)\d\d-\d\d-\d\dT([01]\d|2[0-3])$/)
+  .refine((s) => {
+    const date = new Date(`${s.slice(0, 10)}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(s.slice(0, 10));
+  });
+
 export const schemas = {
   "create-game": z.object({ hostName: playerName, settings: settingsSchema.optional(), publicKey: publicKey.optional() }),
   "join-game": z.object({ pin, playerName, publicKey: publicKey.optional() }),
@@ -48,6 +57,7 @@ export const schemas = {
           id: z.string().min(1).max(64),
           mediaType: z.enum(["photo", "video"]),
           /** Only sent in Time Machine games. Kept on the server until the reveal. */
+          takenAt: takenAt.optional().catch(undefined),
           year: year.optional().catch(undefined),
         })
       )
@@ -67,8 +77,12 @@ export const schemas = {
   "start-game": z.object({ pin }),
   "submit-guess": z.object({
     pin,
-    /** Who took it. Optional so a Time Machine year can be sent on its own. */
+    /** Who took it. Absent in Time Machine rounds. */
     targetUser: z.string().min(1).max(64).optional(),
+    /** Time Machine: when it was taken. Sent as the player turns the dials, then with `final`. */
+    takenAt: takenAt.optional(),
+    final: z.boolean().optional(),
+    /** What older apps send instead. */
     year: year.optional(),
     /** Time between the client receiving the round and the media becoming visible. */
     displayDelayMs: z.number().min(0).max(60_000).optional(),
